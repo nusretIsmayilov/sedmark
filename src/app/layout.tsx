@@ -1,0 +1,34 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import "@fontsource-variable/archivo/wdth.css";
+import "./globals.css";
+import { signOut } from "./auth/actions";
+import { CartLink } from "@/components/CartLink";
+import { getUser } from "@/lib/auth";
+
+export const metadata: Metadata = {
+  title: { default: "Sedmark: Sədərək qiyməti, qapında", template: "%s | Sedmark" },
+  description: "Sədərəkdəki kişi geyimi mağazalarından onlayn sifariş. Bakı, Xırdalan, Masazır və Sumqayıta çatdırılma.",
+};
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const user = await getUser();
+  return (
+    <html lang="az">
+      <body>
+        <header className="hd"><div className="wrap">
+          <Link className="logo" href="/"><i />Sedmark</Link>
+          <nav>
+            <Link href="/track">Sifarişi izlə</Link>
+            <Link href="/shop">Mağazam</Link>
+            {user?.role === "admin" && <Link href="/admin">Admin</Link>}
+            {user ? <form action={signOut}><button className="navb">Çıxış</button></form> : <Link href="/login">Daxil ol</Link>}
+          </nav>
+          <CartLink />
+        </div></header>
+        <main>{children}</main>
+        <footer className="band ft"><div className="wrap">Sedmark. Sədərəkdə seç, evindən sifariş et, qapında təhvil al.</div></footer>
+      </body>
+    </html>
+  );
+}

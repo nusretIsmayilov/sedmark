@@ -1,0 +1,40 @@
+# Sedmark
+
+Sədərəkdəki kişi geyimi mağazaları üçün onlayn mağaza. Next.js (App Router) + Supabase.
+
+## Lokal işə salmaq
+
+1. Node.js 20.9 və ya daha yeni
+2. `npm install`
+3. `cp .env.example .env.local` və açarları doldur: Supabase → Project Settings → API Keys (Publishable key və Secret key)
+4. `npm run dev`, sonra http://localhost:3000
+
+`SUPABASE_SECRET_KEY` RLS-dən yan keçir. Onu heç vaxt git-ə, brauzer koduna və ya çata yazma.
+
+## Supabase ayarları
+
+- Sxem: `supabase/migrations/001_sedmark_schema.sql` (Sedmark layihəsində artıq işlədilib, ikinci dəfə işlətmə).
+- Authentication → URL Configuration → Redirect URLs: `http://localhost:3000/**` və saytın öz ünvanı.
+- İlk admin: saytda qeydiyyatdan keç, sonra SQL Editor-da:
+  ```sql
+  update public.profiles set role = 'admin'
+  where id = (select id from auth.users where email = 'EMAIL');
+  ```
+
+## Səhifələr
+
+| Yol | Kim üçün |
+| --- | --- |
+| `/`, `/product/[id]`, `/cart`, `/track` | Müştəri, qeydiyyat lazım deyil |
+| `/shop` | Satıcı: mağaza açmaq, məhsul yükləmək, malı təsdiqləmək |
+| `/admin` | Admin: mağaza təsdiqi, komissiya, sifarişlər, hesablaşma |
+
+## Kodda vacib qaydalar
+
+- Giriş hüququ bazadadır (RLS). `src/lib/supabase/server.ts` istifadəçinin adından işləyir.
+- `src/lib/supabase/admin.ts` RLS-dən yan keçir: yalnız `cart/actions.ts` və `track` istifadə edir.
+- Qiymət və stok sifariş anında bazada, `place_order` funksiyasında yoxlanır.
+
+## Hələ yoxdur
+
+Kuryer səhifəsi, parol bərpası, sifariş bildirişləri, bir malı olmayan sifarişi hissə-hissə göndərmək.

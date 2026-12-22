@@ -1,0 +1,47 @@
+"use server";
+import { cookies } from "next/headers";
+import { getUser } from "@/lib/auth";
+import { errorText } from "@/lib/format";
+import { serviceDb } from "@/lib/supabase/admin";
+import { db } from "@/lib/supabase/server";
+import type { CartLine, State } from "@/lib/types";
+
+const UUID = /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
+/** Səbətdəki malların bazadakı cari qiyməti və stoku. */
+export async function getCartLines(ids: string[]): Promise<CartLine[]> {
+  const valid = Array.isArray(ids) ? ids.filter((i) => UUID.test(i)).slice(0, 50) : [];
+  if (!valid.length) return [];
+  const { data, error } = await (await db()).from("product_variants")
+    .select("id, color, size, stock, products!inner(id, name, price, status, product_images(path, color, sort))").in("id", valid).eq("products.status", "active");
+  if (error) throw new Error(error.message);
+  type Row = { id: string; color: string; size: string; stock: number; products: { id: string; name: string; price: number; product_images: { path: string; color: string | null; sort: number }[] } };
+  return (data as unknown as Row[]).map((v) => ({
+    variant_id: v.id, product_id: v.products.id, name: v.products.name, color: v.color, size: v.size, price: v.products.price, stock: v.stock,
+    image: [...v.products.product_images].sort((a, b) => Number(b.color === v.color) - Number(a.color === v.color) || a.sort - b.sort)[0]?.path ?? null,
+  }));
+}
+
+export async function placeOrder(_: State, f: FormData): Promise<State> {
+  const text = (k: string, max: number) => String(f.get(k) ?? "").trim().slice(0, max);
+  const key = text("key", 36), phone = text("phone", 30);
+  let items: { variant_id: string; qty: number }[];
+  try { items = JSON.parse(String(f.get("items"))); } catch { return { error: "Səbət oxunmadı." }; }
+  if (!UUID.test(key) || !Array.isArray(items) || items.length > 50 ||
+    !items.every((i) => UUID.test(i?.variant_id) && Number.isInteger(i.qty) && i.qty >= 1 && i.qty <= 20)) return { error: "Səbət boşdur və ya səhvdir." };
+  const service = serviceDb();
+  // Saxta sifarişlərin stoku bağlamaması üçün sadə limit
+  const { count } = await service.from("orders").select("id", { count: "exact", head: true })
+    .eq("phone", phone).in("status", ["new", "confirmed"]).neq("idempotency_key", key);
+  if ((count ?? 0) >= 5) return { error: "Bu nömrə ilə açıq sifariş çoxdur. Bizimlə əlaqə saxla." };
+  const user = await getUser();
+  const { data, error } = await service.rpc("place_order", {
+    p_key: key, p_customer: user?.id ?? null, p_name: text("name", 100), p_phone: phone, p_address: text("address", 300),
+    p_zone: Number(f.get("zone")), p_payment: f.get("payment") === "card" ? "card" : "cash", p_note: text("note", 300),
+    p_items: items.map(({ variant_id, qty }) => ({ variant_id, qty })),
+  });
+  if (error) return { error: errorText(error.message) };
+  const order = (Array.isArray(data) ? data[0] : data) as { id: string; number: string };
+  (await cookies()).set("last_order", order.id, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 60 * 60 * 24 * 30, path: "/" });
+  return { ok: order.number };
+}

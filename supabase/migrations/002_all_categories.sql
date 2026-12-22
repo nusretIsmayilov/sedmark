@@ -1,0 +1,153 @@
+-- Sederekde satilan butun mehsullar ucun iki seviyyeli kateqoriyalar.
+-- Movcud kateqoriyalar (Koynek, Cins...) id-lerini saxlayir ve "Kisi geyimi" altina kecir.
+begin;
+
+alter table public.categories add column parent_id int references public.categories(id);
+-- letter: S-XXL, waist: 28-42, shoe: 20-46, kids: yas, none: olcusuz mal
+alter table public.categories add column size_type text not null default 'none'
+  check (size_type in ('letter','waist','shoe','kids','none'));
+alter table public.categories drop constraint categories_name_key;
+create unique index categories_parent_name_key on public.categories (coalesce(parent_id, 0), name);
+create index categories_parent_idx on public.categories (parent_id);
+
+insert into public.categories (name, sort, size_type) values
+  ('Kişi geyimi', 10, 'letter'),
+  ('Qadın geyimi', 20, 'letter'),
+  ('Uşaq geyimi', 30, 'kids'),
+  ('Ayaqqabı', 40, 'shoe'),
+  ('Çanta və aksesuar', 50, 'none'),
+  ('Ev tekstili', 60, 'none'),
+  ('Mətbəx və qab-qacaq', 70, 'none'),
+  ('Ev və mebel', 80, 'none'),
+  ('Təmizlik və təsərrüfat', 90, 'none'),
+  ('Elektronika', 100, 'none'),
+  ('Məişət texnikası', 110, 'none'),
+  ('Kosmetika və gigiyena', 120, 'none'),
+  ('Uşaq və oyuncaq', 130, 'none'),
+  ('Məktəb və ofis', 140, 'none'),
+  ('İdman və istirahət', 150, 'none'),
+  ('Tikinti və təmir', 160, 'none'),
+  ('Avtomobil', 170, 'none'),
+  ('Bağ və heyvan', 180, 'none'),
+  ('Bayram və hədiyyə', 190, 'none'),
+  ('Ərzaq', 200, 'none'),
+  ('Digər', 210, 'none');
+
+update public.categories c set parent_id = p.id
+from public.categories p
+where p.name = 'Kişi geyimi' and p.parent_id is null and c.parent_id is null
+  and c.name in ('Köynək','Futbolka','Polo','Sviter','Gödəkçə','Şalvar','Cins','Palto');
+
+insert into public.categories (parent_id, name, sort, size_type)
+select p.id, v.name, v.sort, v.size_type
+from (values
+  ('Kişi geyimi', 'Köynək', 10, 'letter'),
+  ('Kişi geyimi', 'Futbolka', 20, 'letter'),
+  ('Kişi geyimi', 'Polo', 30, 'letter'),
+  ('Kişi geyimi', 'Sviter', 40, 'letter'),
+  ('Kişi geyimi', 'Gödəkçə', 50, 'letter'),
+  ('Kişi geyimi', 'Palto', 60, 'letter'),
+  ('Kişi geyimi', 'Kostyum', 70, 'letter'),
+  ('Kişi geyimi', 'İdman geyimi', 80, 'letter'),
+  ('Kişi geyimi', 'Alt geyimi', 90, 'letter'),
+  ('Kişi geyimi', 'Şalvar', 100, 'waist'),
+  ('Kişi geyimi', 'Cins', 110, 'waist'),
+  ('Qadın geyimi', 'Don', 10, 'letter'),
+  ('Qadın geyimi', 'Bluz və köynək', 20, 'letter'),
+  ('Qadın geyimi', 'Futbolka', 30, 'letter'),
+  ('Qadın geyimi', 'Sviter', 40, 'letter'),
+  ('Qadın geyimi', 'Yubka', 50, 'letter'),
+  ('Qadın geyimi', 'Şalvar', 60, 'letter'),
+  ('Qadın geyimi', 'Cins', 70, 'letter'),
+  ('Qadın geyimi', 'Gödəkçə və palto', 80, 'letter'),
+  ('Qadın geyimi', 'Kostyum və dəst', 90, 'letter'),
+  ('Qadın geyimi', 'İdman geyimi', 100, 'letter'),
+  ('Qadın geyimi', 'Ev və alt geyimi', 110, 'letter'),
+  ('Qadın geyimi', 'Hicab və şal', 120, 'letter'),
+  ('Uşaq geyimi', 'Oğlan geyimi', 10, 'kids'),
+  ('Uşaq geyimi', 'Qız geyimi', 20, 'kids'),
+  ('Uşaq geyimi', 'Körpə geyimi', 30, 'kids'),
+  ('Uşaq geyimi', 'Məktəbli geyimi', 40, 'kids'),
+  ('Uşaq geyimi', 'Uşaq üst geyimi', 50, 'kids'),
+  ('Ayaqqabı', 'Kişi ayaqqabısı', 10, 'shoe'),
+  ('Ayaqqabı', 'Qadın ayaqqabısı', 20, 'shoe'),
+  ('Ayaqqabı', 'Uşaq ayaqqabısı', 30, 'shoe'),
+  ('Ayaqqabı', 'İdman ayaqqabısı', 40, 'shoe'),
+  ('Ayaqqabı', 'Ev ayaqqabısı', 50, 'shoe'),
+  ('Çanta və aksesuar', 'Çanta', 10, 'none'),
+  ('Çanta və aksesuar', 'Çamadan', 20, 'none'),
+  ('Çanta və aksesuar', 'Pulqabı', 30, 'none'),
+  ('Çanta və aksesuar', 'Kəmər', 40, 'none'),
+  ('Çanta və aksesuar', 'Papaq və şərf', 50, 'none'),
+  ('Çanta və aksesuar', 'Eynək', 60, 'none'),
+  ('Çanta və aksesuar', 'Saat', 70, 'none'),
+  ('Çanta və aksesuar', 'Bijuteriya', 80, 'none'),
+  ('Çanta və aksesuar', 'Corab', 90, 'none'),
+  ('Ev tekstili', 'Yataq dəsti', 10, 'none'),
+  ('Ev tekstili', 'Yorğan və yastıq', 20, 'none'),
+  ('Ev tekstili', 'Dəsmal', 30, 'none'),
+  ('Ev tekstili', 'Pərdə', 40, 'none'),
+  ('Ev tekstili', 'Xalça', 50, 'none'),
+  ('Ev tekstili', 'Süfrə', 60, 'none'),
+  ('Ev tekstili', 'Parça', 70, 'none'),
+  ('Mətbəx və qab-qacaq', 'Qazan və tava', 10, 'none'),
+  ('Mətbəx və qab-qacaq', 'Boşqab və servis', 20, 'none'),
+  ('Mətbəx və qab-qacaq', 'Stəkan və fincan', 30, 'none'),
+  ('Mətbəx və qab-qacaq', 'Bıçaq və mətbəx ləvazimatı', 40, 'none'),
+  ('Mətbəx və qab-qacaq', 'Saxlama qabları', 50, 'none'),
+  ('Ev və mebel', 'Mebel', 10, 'none'),
+  ('Ev və mebel', 'Dekor', 20, 'none'),
+  ('Ev və mebel', 'İşıqlandırma', 30, 'none'),
+  ('Ev və mebel', 'Saxlama və düzənləmə', 40, 'none'),
+  ('Ev və mebel', 'Hamam aksesuarları', 50, 'none'),
+  ('Təmizlik və təsərrüfat', 'Yuyucu vasitələr', 10, 'none'),
+  ('Təmizlik və təsərrüfat', 'Təmizlik ləvazimatı', 20, 'none'),
+  ('Təmizlik və təsərrüfat', 'Plastik məmulatlar', 30, 'none'),
+  ('Təmizlik və təsərrüfat', 'Birdəfəlik qablar', 40, 'none'),
+  ('Elektronika', 'Telefon aksesuarları', 10, 'none'),
+  ('Elektronika', 'Qulaqlıq və səs', 20, 'none'),
+  ('Elektronika', 'Kompüter aksesuarları', 30, 'none'),
+  ('Elektronika', 'Batareya və kabel', 40, 'none'),
+  ('Məişət texnikası', 'Mətbəx texnikası', 10, 'none'),
+  ('Məişət texnikası', 'Təmizlik texnikası', 20, 'none'),
+  ('Məişət texnikası', 'Ütü və geyim baxımı', 30, 'none'),
+  ('Məişət texnikası', 'İqlim texnikası', 40, 'none'),
+  ('Məişət texnikası', 'Şəxsi baxım texnikası', 50, 'none'),
+  ('Kosmetika və gigiyena', 'Makiyaj', 10, 'none'),
+  ('Kosmetika və gigiyena', 'Dəri baxımı', 20, 'none'),
+  ('Kosmetika və gigiyena', 'Saç baxımı', 30, 'none'),
+  ('Kosmetika və gigiyena', 'Ətir', 40, 'none'),
+  ('Kosmetika və gigiyena', 'Şəxsi gigiyena', 50, 'none'),
+  ('Uşaq və oyuncaq', 'Oyuncaq', 10, 'none'),
+  ('Uşaq və oyuncaq', 'Körpə ləvazimatı', 20, 'none'),
+  ('Uşaq və oyuncaq', 'Uşaq arabası və avtokreslo', 30, 'none'),
+  ('Məktəb və ofis', 'Dəftər və kağız', 10, 'none'),
+  ('Məktəb və ofis', 'Yazı ləvazimatı', 20, 'none'),
+  ('Məktəb və ofis', 'Məktəb çantası', 30, 'none'),
+  ('Məktəb və ofis', 'Ofis ləvazimatı', 40, 'none'),
+  ('İdman və istirahət', 'İdman ləvazimatı', 10, 'none'),
+  ('İdman və istirahət', 'Kempinq və balıqçılıq', 20, 'none'),
+  ('İdman və istirahət', 'Velosiped və skuter', 30, 'none'),
+  ('Tikinti və təmir', 'Alətlər', 10, 'none'),
+  ('Tikinti və təmir', 'Santexnika', 20, 'none'),
+  ('Tikinti və təmir', 'Elektrik malları', 30, 'none'),
+  ('Tikinti və təmir', 'Boya və material', 40, 'none'),
+  ('Tikinti və təmir', 'Qapı və furnitur', 50, 'none'),
+  ('Avtomobil', 'Avto aksesuarlar', 10, 'none'),
+  ('Avtomobil', 'Ehtiyat hissələri', 20, 'none'),
+  ('Avtomobil', 'Avto kimya', 30, 'none'),
+  ('Bağ və heyvan', 'Bağ ləvazimatı', 10, 'none'),
+  ('Bağ və heyvan', 'Bitki və toxum', 20, 'none'),
+  ('Bağ və heyvan', 'Heyvan ləvazimatı', 30, 'none'),
+  ('Bayram və hədiyyə', 'Hədiyyə', 10, 'none'),
+  ('Bayram və hədiyyə', 'Bayram bəzəkləri', 20, 'none'),
+  ('Bayram və hədiyyə', 'Cehiz və xonça', 30, 'none'),
+  ('Ərzaq', 'Çay və qəhvə', 10, 'none'),
+  ('Ərzaq', 'Şirniyyat', 20, 'none'),
+  ('Ərzaq', 'Quru meyvə və çərəz', 30, 'none'),
+  ('Ərzaq', 'Digər ərzaq', 40, 'none')
+) as v(parent, name, sort, size_type)
+join public.categories p on p.name = v.parent and p.parent_id is null
+on conflict (coalesce(parent_id, 0), name) do update set sort = excluded.sort, size_type = excluded.size_type;
+
+commit;

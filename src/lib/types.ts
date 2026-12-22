@@ -1,5 +1,6 @@
 export type State = { error?: string; ok?: string } | null;
-export type Category = { id: number; name: string };
+export type SizeType = "letter" | "waist" | "shoe" | "kids" | "none";
+export type Category = { id: number; name: string; parent_id: number | null; size_type: SizeType };
 export type Zone = { id: number; name: string; fee: number };
 export type StoreStatus = "pending" | "approved" | "suspended";
 export type ProductStatus = "draft" | "active" | "archived";

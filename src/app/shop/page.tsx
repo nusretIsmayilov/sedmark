@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
 import { getMyStore, requireUser } from "@/lib/auth";
-import { dateTime, imageUrl, ITEM_STATUS, money, PRODUCT_STATUS, STORE_STATUS } from "@/lib/format";
+import { dateTime, imageUrl, itemLabel, ITEM_STATUS, money, PRODUCT_STATUS, STORE_STATUS } from "@/lib/format";
 import { db } from "@/lib/supabase/server";
 import type { OrderItem, Product } from "@/lib/types";
 import { confirmItem, openStore } from "./actions";
@@ -31,7 +31,7 @@ export default async function Page() {
   if (products.error || items.error) throw new Error((products.error ?? items.error)!.message);
   const orders = items.data as (OrderItem & { created_at: string })[];
   const waiting = orders.filter((i) => i.status === "pending"), done = orders.filter((i) => i.status !== "pending");
-  const line = (i: OrderItem) => `${i.product_name}, ${i.color}, ${i.size} × ${i.qty}`;
+  const line = (i: OrderItem) => `${itemLabel(i)} × ${i.qty}`;
   return (
     <section className="band"><div className="wrap">
       <div className="ah"><div><h1>{store.name}</h1><p className="mut">{store.spot}. Komissiya {store.commission_pct}%. <b className={`tagst ${store.status}`}>{STORE_STATUS[store.status]}</b></p></div><Link className="btn" href="/shop/products/new">Məhsul əlavə et</Link></div>

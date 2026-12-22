@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ActionForm } from "@/components/ActionForm";
 import { requireAdmin } from "@/lib/auth";
-import { dateTime, ITEM_STATUS, money, NEXT_STATUS, ORDER_STATUS, STORE_STATUS } from "@/lib/format";
+import { dateTime, itemLabel, ITEM_STATUS, money, NEXT_STATUS, ORDER_STATUS, STORE_STATUS } from "@/lib/format";
 import { db } from "@/lib/supabase/server";
 import type { OrderItem, OrderStatus, Store } from "@/lib/types";
 import { confirmItem } from "../shop/actions";
@@ -32,7 +32,7 @@ export default async function Page() {
         <div className="ocard" key={x.id}>
           <div className="ln"><h3>{x.number}: {ORDER_STATUS[x.status]}</h3><span className="mut">{dateTime(x.created_at)}</span></div>
           <p>{x.customer_name}, <a href={`tel:${x.phone}`}>{x.phone}</a><br />{x.delivery_zones.name}, {x.address}{x.note && <><br />Qeyd: {x.note}</>}<br /><b>Qapıda {money(x.total)}, {x.payment === "card" ? "kartla" : "nağd"}</b></p>
-          {x.items.map((i) => <div className="ln it" key={i.id}><span>{i.product_name}, {i.color}, {i.size} × {i.qty}<br /><span className="mut">{i.stores.name}, {i.stores.spot}, {i.stores.phone}. {ITEM_STATUS[i.status]}</span></span>
+          {x.items.map((i) => <div className="ln it" key={i.id}><span>{itemLabel(i)} × {i.qty}<br /><span className="mut">{i.stores.name}, {i.stores.spot}, {i.stores.phone}. {ITEM_STATUS[i.status]}</span></span>
             {x.status === "new" && i.status === "pending" && <div className="acts"><ActionForm className="inl" ghost action={confirmItem.bind(null, i.id, true)} submit="Var" /><ActionForm className="inl" ghost action={confirmItem.bind(null, i.id, false)} submit="Yoxdur" /></div>}</div>)}
           <div className="acts">{NEXT_STATUS[x.status].map((n) => <ActionForm key={n} className="inl" ghost={n === "cancelled" || n === "returned"} action={setStatus.bind(null, x.id, n)} submit={VERB[n]!} />)}</div>
         </div>))}

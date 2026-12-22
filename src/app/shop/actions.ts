@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { getMyStore, requireUser } from "@/lib/auth";
-import { errorText } from "@/lib/format";
+import { errorText, STANDARD } from "@/lib/format";
 import { db } from "@/lib/supabase/server";
 import type { ProductStatus, State } from "@/lib/types";
 
@@ -28,10 +28,11 @@ export async function saveProduct(input: ProductInput): Promise<{ error: string 
   const user = await requireUser("/shop");
   const store = await getMyStore(user.id);
   if (!store) return { error: "Əvvəlcə mağaza aç." };
+  input = { ...input, variants: input.variants.map((v) => ({ ...v, color: v.color.trim() || STANDARD })) };
   const name = input.name.trim();
   if (name.length < 2 || !(input.price > 0) || !input.category_id) return { error: "Ad, kateqoriya və qiyməti yaz." };
   if (input.old_price !== null && !(input.old_price > input.price)) return { error: "Köhnə qiymət yeni qiymətdən böyük olmalıdır." };
-  if (!input.variants.length || input.variants.length > 200) return { error: "Ən azı bir rəng və ölçü əlavə et." };
+  if (!input.variants.length || input.variants.length > 200) return { error: "Ən azı bir ölçü seç. Malın ölçüsü yoxdursa, Standart seç." };
   if (input.variants.some((v) => !v.color.trim() || !v.size.trim() || !Number.isInteger(v.stock) || v.stock < 0)) return { error: "Hər sətirdə rəng, ölçü və stok olmalıdır." };
   const keys = input.variants.map((v) => `${v.color.trim()}|${v.size.trim()}`);
   if (new Set(keys).size !== keys.length) return { error: "Eyni rəng və ölçü iki dəfə yazılıb." };

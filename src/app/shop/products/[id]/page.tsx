@@ -12,7 +12,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const supabase = await db();
   const [{ data: p }, { data: cats }] = await Promise.all([
     supabase.from("products").select("*, product_variants(*), product_images(*)").eq("id", id).eq("store_id", store.id).maybeSingle(),
-    supabase.from("categories").select("id, name").order("sort"),
+    supabase.from("categories").select("id, name, parent_id, size_type").order("sort"),
   ]);
   if (!p) notFound();
   return <section className="band narrow"><h1>Məhsulu dəyiş</h1><ProductEditor storeId={store.id} categories={(cats ?? []) as Category[]} product={p as Product} /></section>;

@@ -1,6 +1,10 @@
 import type { ItemStatus, OrderStatus, ProductStatus, StoreStatus } from "./types";
 
 export const money = (n: number) => `${Number.isInteger(+n) ? +n : (+n).toFixed(2)} ₼`;
+/** Rəngi və ya ölçüsü olmayan mal bazada bu adla saxlanır və müştəriyə göstərilmir. */
+export const STANDARD = "Standart";
+export const itemLabel = (i: { product_name: string; color: string; size: string }) =>
+  [i.product_name, i.color, i.size].filter((x) => x !== STANDARD).join(", ");
 export const imageUrl = (path: string) =>
   `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/product-images/${path}`;
 export const dateTime = (iso: string) =>

@@ -1,6 +1,6 @@
 # Sedmark
 
-Sədərəkdəki kişi geyimi mağazaları üçün onlayn mağaza. Next.js (App Router) + Supabase.
+Sədərəkdəki mağazalar üçün onlayn bazar. Next.js (App Router) + Supabase.
 
 ## Lokal işə salmaq
 
@@ -13,7 +13,7 @@ Sədərəkdəki kişi geyimi mağazaları üçün onlayn mağaza. Next.js (App R
 
 ## Supabase ayarları
 
-- Sxem: `supabase/migrations/001_sedmark_schema.sql` (Sedmark layihəsində artıq işlədilib, ikinci dəfə işlətmə).
+- Sxem: `supabase/migrations/001_sedmark_schema.sql` (Sedmark layihəsində artıq işlədilib, ikinci dəfə işlətmə). Sonrakı dəyişikliklər `002_…` və s. fayllardadır, sıra ilə işlədilir.
 - Authentication → URL Configuration → Redirect URLs: `http://localhost:3000/**` və saytın öz ünvanı.
 - İlk admin: saytda qeydiyyatdan keç, sonra SQL Editor-da:
   ```sql

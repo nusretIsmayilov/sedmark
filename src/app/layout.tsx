@@ -8,7 +8,7 @@ import { getUser } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: { default: "Sedmark: Sədərək qiyməti, qapında", template: "%s | Sedmark" },
-  description: "Sədərəkdəki kişi geyimi mağazalarından onlayn sifariş. Bakı, Xırdalan, Masazır və Sumqayıta çatdırılma.",
+  description: "Sədərəkdəki mağazalardan onlayn sifariş: geyim, ayaqqabı, ev, texnika və daha çox. Bakı, Xırdalan, Masazır və Sumqayıta çatdırılma.",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

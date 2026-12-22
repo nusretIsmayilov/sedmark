@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 import { getCartLines, placeOrder } from "@/app/cart/actions";
 import { clearCart, setQty, useCart } from "@/lib/cart";
-import { imageUrl, money } from "@/lib/format";
+import { imageUrl, money, STANDARD } from "@/lib/format";
 import type { CartLine, State, Zone } from "@/lib/types";
 
 export function CartView({ zones, name, phone }: { zones: Zone[]; name: string; phone: string }) {
@@ -43,7 +43,7 @@ export function CartView({ zones, name, phone }: { zones: Zone[]; name: string; 
         <div className="ci" key={variant_id}>
           <div className="ph sq">{line?.image && <img src={imageUrl(line.image)} alt="" />}</div>
           <div>
-            {line ? <><Link href={`/product/${line.product_id}`}><b>{line.name}</b></Link><div className="mut">{line.color}, ölçü {line.size}</div></> : <b className="err">Bu mal artıq satışda deyil</b>}
+            {line ? <><Link href={`/product/${line.product_id}`}><b>{line.name}</b></Link><div className="mut">{[line.color, line.size].filter((x) => x !== STANDARD).join(", ")}</div></> : <b className="err">Bu mal artıq satışda deyil</b>}
             {line && line.stock < qty && <div className="err">{line.stock ? `Yalnız ${line.stock} ədəd qalıb` : "Stokda qalmayıb"}</div>}
             <div className="qty">
               {line && <><button aria-label="Azalt" onClick={() => setQty(variant_id, qty - 1)}>−</button><span>{qty}</span><button aria-label="Artır" disabled={qty >= line.stock || qty >= 20} onClick={() => setQty(variant_id, qty + 1)}>+</button></>}

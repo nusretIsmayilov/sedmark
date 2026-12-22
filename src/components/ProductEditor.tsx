@@ -3,13 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { saveProduct } from "@/app/shop/actions";
-import { imageUrl, PRODUCT_STATUS } from "@/lib/format";
+import { imageUrl, PRODUCT_STATUS, STANDARD } from "@/lib/format";
+import { bySize, SIZES } from "@/lib/sizes";
 import { browserDb } from "@/lib/supabase/client";
 import type { Category, Product, ProductStatus } from "@/lib/types";
 
 type Row = { id: string | null; size: string; stock: string; base: number; width: string; length: string };
 type Color = { key: string; name: string; hex: string; rows: Row[] };
-const LETTERS = ["S", "M", "L", "XL", "XXL"], WAIST = ["30", "32", "34", "36", "38"];
 /** Tanınan rəng adı yazılanda çalar özü seçilir. */
 const HEX: Record<string, string> = { "qara": "#1d1d1d", "ağ": "#f4f4f0", "boz": "#8a8a8a", "göy": "#1f3a68", "mavi": "#4b6f9c", "bej": "#d9c7a5", "krem": "#e8dcc4", "qəhvəyi": "#6b4a33", "yaşıl": "#4c6b4f", "zeytun": "#7d8058", "bordo": "#6e1f2b", "qırmızı": "#c0272d", "sarı": "#e3b81c" };
 const row = (size: string): Row => ({ id: null, size, stock: "1", base: 0, width: "", length: "" });
@@ -17,8 +17,8 @@ const row = (size: string): Row => ({ id: null, size, stock: "1", base: 0, width
 function group(p?: Product): Color[] {
   const out: Color[] = [];
   p?.product_variants.forEach((v) => {
-    let c = out.find((x) => x.name === v.color);
-    if (!c) out.push((c = { key: v.id, name: v.color, hex: v.color_hex, rows: [] }));
+    let c = out.find((x) => (x.name || STANDARD) === v.color);
+    if (!c) out.push((c = { key: v.id, name: v.color === STANDARD ? "" : v.color, hex: v.color_hex, rows: [] }));
     c.rows.push({ id: v.id, size: v.size, stock: String(v.stock), base: v.stock, width: String(v.measurements?.width ?? ""), length: String(v.measurements?.length ?? "") });
   });
   return out.length ? out : [{ key: "first", name: "", hex: "#1d1d1d", rows: [] }];
@@ -37,15 +37,24 @@ async function shrink(file: File): Promise<Blob> {
 
 export function ProductEditor({ storeId, categories, product }: { storeId: string; categories: Category[]; product?: Product }) {
   const router = useRouter();
-  const [f, setF] = useState({ name: product?.name ?? "", description: product?.description ?? "", category: String(product?.category_id ?? categories[0]?.id ?? ""), price: String(product?.price ?? ""), old: String(product?.old_price ?? ""), status: (product?.status ?? "active") as ProductStatus });
+  const [f, setF] = useState({ name: product?.name ?? "", description: product?.description ?? "", category: String(product?.category_id ?? ""), price: String(product?.price ?? ""), old: String(product?.old_price ?? ""), status: (product?.status ?? "active") as ProductStatus });
   const [colors, setColors] = useState(() => group(product));
   const [images, setImages] = useState(() => [...(product?.product_images ?? [])].sort((a, b) => a.sort - b.sort).map((i) => ({ path: i.path, color: i.color })));
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const type = categories.find((c) => String(c.id) === f.category)?.size_type ?? "none";
+  const parents = categories.filter((c) => c.parent_id === null);
+  function pickCategory(value: string) {
+    setF({ ...f, category: value });
+    // Ölçüsüz mal üçün satıcı ölçü seçməsin
+    if (categories.find((c) => String(c.id) === value)?.size_type === "none")
+      setColors((cs) => cs.map((c) => (c.rows.length ? c : { ...c, rows: [row(STANDARD)] })));
+    else setColors((cs) => cs.map((c) => (c.rows.length === 1 && c.rows[0].size === STANDARD && !c.rows[0].id ? { ...c, rows: [] } : c)));
+  }
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const patch = (key: string, p: Partial<Color>) => setColors((cs) => cs.map((c) => (c.key === key ? { ...c, ...p } : c)));
   const patchRow = (c: Color, size: string, p: Partial<Row>) => patch(c.key, { rows: c.rows.map((r) => (r.size === size ? { ...r, ...p } : r)) });
-  const toggle = (c: Color, size: string) => patch(c.key, { rows: c.rows.some((r) => r.size === size) ? c.rows.filter((r) => r.size !== size) : [...c.rows, row(size)] });
+  const toggle = (c: Color, size: string) => patch(c.key, { rows: c.rows.some((r) => r.size === size) ? c.rows.filter((r) => r.size !== size) : [...c.rows, row(size)].sort((a, b) => bySize(a.size, b.size)) });
 
   async function upload(files: FileList | null) {
     if (!files?.length) return;
@@ -77,7 +86,7 @@ export function ProductEditor({ storeId, categories, product }: { storeId: strin
     } catch { setError("Bağlantı kəsildi. Yenidən yoxla."); }
     setBusy("");
   }
-  const custom = (c: Color) => c.rows.map((r) => r.size).filter((s) => !LETTERS.includes(s) && !WAIST.includes(s));
+  const offered = (c: Color) => [...new Set([...SIZES[type], STANDARD, ...c.rows.map((r) => r.size)])].sort(bySize);
   return (
     <form className="form" onSubmit={save}>
       <fieldset><legend>Şəkillər</legend>
@@ -87,17 +96,19 @@ export function ProductEditor({ storeId, categories, product }: { storeId: strin
             <div className="acts">{ix > 0 && <button type="button" className="rm" onClick={() => setImages([img, ...images.filter((x) => x !== img)])}>Əsas et</button>}<button type="button" className="rm" onClick={() => setImages(images.filter((x) => x !== img))}>Sil</button></div></div>))}</div>
         <label>Şəkil əlavə et (ən çoxu 10)<input type="file" accept="image/*" multiple disabled={!!busy || images.length >= 10} onChange={(e) => { const t = e.target; upload(t.files).finally(() => { t.value = ""; }); }} /></label>
       </fieldset>
-      <label>Ad<input value={f.name} onChange={set("name")} minLength={2} maxLength={120} placeholder="Oxford köynək, slim" required /></label>
-      <label>Kateqoriya<select value={f.category} onChange={set("category")}>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+      <label>Ad<input value={f.name} onChange={set("name")} minLength={2} maxLength={120} placeholder="Məs. Pambıq yataq dəsti, 2 nəfərlik" required /></label>
+      <label>Kateqoriya<select value={f.category} onChange={(e) => pickCategory(e.target.value)} required><option value="" disabled>Seç</option>{parents.map((p) => {
+        const kids = categories.filter((c) => c.parent_id === p.id);
+        return kids.length ? <optgroup key={p.id} label={p.name}>{kids.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</optgroup> : <option key={p.id} value={p.id}>{p.name}</option>;
+      })}</select></label>
       <div className="two"><label>Qiymət, ₼<input value={f.price} onChange={set("price")} inputMode="decimal" required /></label><label>Köhnə qiymət (endirim varsa)<input value={f.old} onChange={set("old")} inputMode="decimal" /></label></div>
-      <label>Təsvir<textarea value={f.description} onChange={set("description")} rows={3} maxLength={2000} placeholder="Parça, kəsim, qulluq" /></label>
+      <label>Təsvir<textarea value={f.description} onChange={set("description")} rows={3} maxLength={2000} placeholder="Material, ölçü, istehsalçı ölkə, qulluq" /></label>
       {colors.map((c, n) => (
         <fieldset key={c.key}><legend>Rəng {n + 1}</legend>
-          <div className="clr"><label>Rəngin adı<input value={c.name} onChange={(e) => { const old = c.name.trim(), now = e.target.value.trim(); const hex = HEX[now.toLocaleLowerCase("az")]; patch(c.key, { name: e.target.value, ...(hex ? { hex } : {}) }); if (old) setImages((x) => x.map((i) => (i.color === old ? { ...i, color: now || null } : i))); }} placeholder="Qara" maxLength={40} required /></label><label>Çalar<input type="color" value={c.hex} onChange={(e) => patch(c.key, { hex: e.target.value })} /></label>
+          <div className="clr"><label>{colors.length > 1 ? "Rəngin adı" : "Rəngin adı (rəngi yoxdursa, boş saxla)"}<input value={c.name} onChange={(e) => { const old = c.name.trim(), now = e.target.value.trim(); const hex = HEX[now.toLocaleLowerCase("az")]; patch(c.key, { name: e.target.value, ...(hex ? { hex } : {}) }); if (old) setImages((x) => x.map((i) => (i.color === old ? { ...i, color: now || null } : i))); }} placeholder="Qara" maxLength={40} required={colors.length > 1} /></label><label>Çalar<input type="color" value={c.hex} onChange={(e) => patch(c.key, { hex: e.target.value })} /></label>
             {colors.length > 1 && <button type="button" className="rm" onClick={() => setColors(colors.filter((x) => x !== c))}>Rəngi sil</button>}</div>
           <span className="lb">Ölçülər</span>
-          <div className="opts">{[...LETTERS, ...WAIST, ...custom(c)].map((s) => <button type="button" className="opt" key={s} aria-pressed={c.rows.some((r) => r.size === s)} onClick={() => toggle(c, s)}>{s}</button>)}
-            <button type="button" className="opt" aria-pressed={c.rows.some((r) => r.size === "Standart")} hidden={c.rows.some((r) => r.size === "Standart")} onClick={() => toggle(c, "Standart")}>Standart</button></div>
+          <div className="opts">{offered(c).map((s) => <button type="button" className="opt" key={s} aria-pressed={c.rows.some((r) => r.size === s)} onClick={() => toggle(c, s)}>{s}</button>)}</div>
           {c.rows.length > 0 && <table className="vt"><thead><tr><th>Ölçü</th><th>Stok</th><th>En, sm</th><th>Uzunluq, sm</th></tr></thead><tbody>{c.rows.map((r) => (
             <tr key={r.size}><td><b>{r.size}</b></td>
               <td><input type="number" min={0} step={1} value={r.stock} aria-label={`${r.size} stok`} onChange={(e) => patchRow(c, r.size, { stock: e.target.value })} required /></td>

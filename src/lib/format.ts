@@ -1,4 +1,4 @@
-import type { ItemStatus, OrderStatus, ProductStatus, StoreStatus } from "./types";
+import type { ItemStatus, OrderStatus, Outcome, ProductStatus, StoreStatus } from "./types";
 
 export const money = (n: number) => `${Number.isInteger(+n) ? +n : (+n).toFixed(2)} ₼`;
 /** Rəngi və ya ölçüsü olmayan mal bazada bu adla saxlanır və müştəriyə göstərilmir. */
@@ -17,11 +17,15 @@ export const ORDER_STATUS: Record<OrderStatus, string> = {
 export const ITEM_STATUS: Record<ItemStatus, string> = { pending: "Təsdiq gözləyir", confirmed: "Var", unavailable: "Yoxdur" };
 export const STORE_STATUS: Record<StoreStatus, string> = { pending: "Təsdiq gözləyir", approved: "Təsdiqlənib", suspended: "Dayandırılıb" };
 export const PRODUCT_STATUS: Record<ProductStatus, string> = { draft: "Qaralama", active: "Satışda", archived: "Arxiv" };
-/** Bazadakı set_order_status funksiyasının icazə verdiyi keçidlər. */
-export const NEXT_STATUS: Record<OrderStatus, OrderStatus[]> = {
-  new: ["cancelled"], confirmed: ["on_the_way", "cancelled"], on_the_way: ["delivered", "returned"],
-  delivered: [], returned: [], cancelled: [],
-};
+export const PAYMENT = { cash: "nağd", card: "kartla" } as const;
+/** Mağazanın gördüyü vəziyyət: malın harada olduğu. */
+export function itemState(i: { status: ItemStatus; outcome: Outcome; picked_up_at?: string | null }) {
+  if (i.outcome === "sold") return "Satıldı";
+  if (i.outcome === "returned") return "Müştəri qaytardı";
+  if (i.outcome === "cancelled") return "Sifariş ləğv edildi";
+  if (i.status !== "confirmed") return ITEM_STATUS[i.status];
+  return i.picked_up_at ? "Kuryerdə" : "Kuryeri gözləyir";
+}
 
 const ERRORS: [string, string][] = [
   ["OUT_OF_STOCK", "Məhsullardan biri artıq bu sayda qalmayıb. Səbəti yoxla."],
@@ -32,6 +36,12 @@ const ERRORS: [string, string][] = [
   ["ALREADY_HANDLED", "Bu mal artıq cavablandırılıb."],
   ["INVALID_TRANSITION", "Status artıq dəyişib. Səhifəni yenilə."],
   ["NOTHING_TO_PAY", "Bu mağazaya ödəniləcək məbləğ yoxdur."],
+  ["ALREADY_PICKED", "Kuryer malı artıq götürüb, dəyişmək olmaz."],
+  ["NOT_A_COURIER", "Bu istifadəçi kuryer deyil."],
+  ["USER_NOT_FOUND", "Bu emaillə hesab yoxdur. Kuryer əvvəlcə saytda qeydiyyatdan keçməlidir."],
+  ["IS_ADMIN", "Bu hesab admindir. Admin onsuz da çatdırılma edə bilər."],
+  ["COURIER_BUSY", "Kuryerin açıq sifarişi və ya təhvil vermədiyi pul var."],
+  ["NO_CASH", "Kuryerdə təhvil alınacaq nağd pul yoxdur."],
   ["FORBIDDEN", "Bu əməliyyat üçün icazən yoxdur."],
   ["Invalid login credentials", "Email və ya parol səhvdir."],
   ["Email not confirmed", "Əvvəlcə emailinə gələn linkdən hesabı təsdiqlə."],

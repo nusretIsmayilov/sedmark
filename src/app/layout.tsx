@@ -3,8 +3,10 @@ import Link from "next/link";
 import "@fontsource-variable/archivo/wdth.css";
 import "./globals.css";
 import { signOut } from "./auth/actions";
+import { CatalogMenu } from "@/components/CatalogMenu";
 import { CartLink } from "@/components/CartLink";
 import { getUser } from "@/lib/auth";
+import { getCategories } from "@/lib/categories";
 
 export const metadata: Metadata = {
   title: { default: "Sedmark: Sədərək qiyməti, qapında", template: "%s | Sedmark" },
@@ -12,15 +14,17 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const user = await getUser();
+  const [user, categories] = await Promise.all([getUser(), getCategories()]);
   return (
     <html lang="az">
       <body>
         <header className="hd"><div className="wrap">
           <Link className="logo" href="/"><i />Sedmark</Link>
+          <CatalogMenu categories={categories} />
           <nav>
             <Link href="/track">Sifarişi izlə</Link>
             <Link href="/shop">Mağazam</Link>
+            {(user?.role === "courier" || user?.role === "admin") && <Link href="/courier">Kuryer</Link>}
             {user?.role === "admin" && <Link href="/admin">Admin</Link>}
             {user ? <form action={signOut}><button className="navb">Çıxış</button></form> : <Link href="/login">Daxil ol</Link>}
           </nav>

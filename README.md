@@ -27,7 +27,9 @@ Sədərəkdəki mağazalar üçün onlayn bazar. Next.js (App Router) + Supabase
 | --- | --- |
 | `/`, `/product/[id]`, `/cart`, `/track` | Müştəri, qeydiyyat lazım deyil |
 | `/shop` | Satıcı: mağaza açmaq, məhsul yükləmək, malı təsdiqləmək |
-| `/admin` | Admin: mağaza təsdiqi, komissiya, sifarişlər, hesablaşma |
+| `/shop/stats` | Mağaza statistikası |
+| `/courier` | Kuryer: malı götürmək, təhvil vermək, ödəniş almaq |
+| `/admin` | Admin: sifarişlər və kuryer təyini; `/admin/stores`, `/admin/couriers`, `/admin/stats` |
 
 ## Kodda vacib qaydalar
 
@@ -37,4 +39,11 @@ Sədərəkdəki mağazalar üçün onlayn bazar. Next.js (App Router) + Supabase
 
 ## Hələ yoxdur
 
-Kuryer səhifəsi, parol bərpası, sifariş bildirişləri, bir malı olmayan sifarişi hissə-hissə göndərmək.
+Parol bərpası, sifariş bildirişləri.
+
+## Sifarişin yolu
+
+1. **Mağaza** malın olduğunu təsdiqləyir (`confirm_item`).
+2. **Admin** kuryer təyin edir (`assign_courier`).
+3. **Kuryer** malı mağazadan götürür (`pickup_items`), müştəriyə verir və qaytarılan malları işarələyir (`complete_delivery`), pulu alır (`collect_payment`).
+4. **Admin** kuryerdən nağd pulu (`settle_courier`) alır, mağaza ilə hesablaşır (`create_payout`).

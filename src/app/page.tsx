@@ -1,9 +1,11 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
+import { OpenCatalog } from "@/components/CatalogMenu";
+import { getCategories } from "@/lib/categories";
 import { imageUrl, money, STANDARD } from "@/lib/format";
 import { bySize, SIZES } from "@/lib/sizes";
 import { db } from "@/lib/supabase/server";
-import type { Category, Product } from "@/lib/types";
+import type { Product } from "@/lib/types";
 
 const PAGE = 24;
 type Search = { cat?: string; q?: string; size?: string; sort?: string; page?: string };
@@ -12,9 +14,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
   const s = await searchParams;
   const page = Math.max(1, Math.trunc(Number(s.page)) || 1);
   const supabase = await db();
-  const { data: catData, error: catError } = await supabase.from("categories").select("id, name, parent_id, size_type").order("sort");
-  if (catError) throw new Error(catError.message);
-  const cats = catData as Category[];
+  const cats = await getCategories();
   const current = cats.find((c) => String(c.id) === s.cat);
   const parent = current?.parent_id ? cats.find((c) => c.id === current.parent_id) : current;
   const children = parent ? cats.filter((c) => c.parent_id === parent.id) : [];
@@ -46,11 +46,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
         <ul className="facts"><li><b>Stok təsdiqi</b><span>Mağaza malı yoxlayır, sonra yola çıxır</span></li><li><b>Qapıda yoxla</b><span>Bax, geyin, uyğun deyilsə qaytar</span></li><li><b>Ödəniş qapıda</b><span>Nağd və ya kartla</span></li></ul>
       </div></section>
       <section className="band"><div className="wrap">
-        <div className="chips">
-          <Link className="chip" aria-current={!current} href={href({ cat: undefined, size: undefined })}>Hamısı</Link>
-          {cats.filter((c) => c.parent_id === null).map((c) => <Link key={c.id} className="chip" aria-current={parent?.id === c.id} href={href({ cat: String(c.id), size: undefined })}>{c.name}</Link>)}
-        </div>
-        {children.length > 0 && <div className="chips subs">{children.map((c) => <Link key={c.id} className="chip" aria-current={current?.id === c.id} href={href({ cat: String(current?.id === c.id ? parent!.id : c.id), size: undefined })}>{c.name}</Link>)}</div>}
+        {!current && !s.q && <nav className="tiles" aria-label="Kateqoriyalar">
+          {cats.filter((c) => c.parent_id === null).map((c) => <Link key={c.id} href={`/?cat=${c.id}`}>{c.name}</Link>)}
+          <OpenCatalog />
+        </nav>}
+        {parent && <>
+          <p className="crumbs"><Link href="/">Bütün məhsullar</Link> / {current === parent ? <b>{parent.name}</b> : <><Link href={`/?cat=${parent.id}`}>{parent.name}</Link> / <b>{current!.name}</b></>}</p>
+          {children.length > 0 && <div className="subs">{children.map((c) => <Link key={c.id} className="chip" aria-current={current === c} href={href({ cat: String(current === c ? parent.id : c.id), size: undefined })}>{c.name}</Link>)}</div>}
+        </>}
         <form className="bar" key={`${s.cat}-${size}-${s.q}-${s.sort}`}>
           {current && <input type="hidden" name="cat" value={current.id} />}
           <input name="q" type="search" placeholder="Məhsul axtar" aria-label="Axtar" defaultValue={s.q} />

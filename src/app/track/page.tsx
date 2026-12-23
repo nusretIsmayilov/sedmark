@@ -12,7 +12,7 @@ export default async function Page() {
   let last: TrackedOrder | null = null;
   if (id && /^[0-9a-f-]{36}$/i.test(id)) {
     const { data } = await serviceDb().from("orders")
-      .select("number, status, subtotal, delivery_fee, total, payment, created_at, items:order_items(id, product_name, color, size, unit_price, qty, status)").eq("id", id).maybeSingle();
+      .select("number, status, subtotal, delivery_fee, total, payment, created_at, items:order_items(id, product_name, color, size, unit_price, qty, status, outcome)").eq("id", id).maybeSingle();
     last = data as unknown as TrackedOrder | null;
   }
   return <section className="band narrow"><h1>Sifarişi izlə</h1>{last && <><p className="mut">Son sifarişin</p><OrderCard o={last} /></>}<TrackForm /></section>;

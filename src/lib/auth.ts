@@ -25,6 +25,12 @@ export async function requireAdmin() {
   return user;
 }
 
+export async function requireCourier() {
+  const user = await requireUser("/courier");
+  if (user.role !== "courier" && user.role !== "admin") redirect("/");
+  return user;
+}
+
 /** İstifadəçinin mağazası. Hələlik hər istifadəçiyə bir mağaza. */
 export async function getMyStore(userId: string): Promise<Store | null> {
   const { data, error } = await (await db())

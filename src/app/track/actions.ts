@@ -2,7 +2,7 @@
 import { serviceDb } from "@/lib/supabase/admin";
 import type { TrackedOrder } from "@/lib/types";
 
-const FIELDS = "number, phone, status, subtotal, delivery_fee, total, payment, created_at, items:order_items(id, product_name, color, size, unit_price, qty, status)";
+const FIELDS = "number, phone, status, subtotal, delivery_fee, total, payment, created_at, items:order_items(id, product_name, color, size, unit_price, qty, status, outcome)";
 type Row = TrackedOrder & { phone: string };
 const digits = (s: string) => s.replace(/\D/g, "").slice(-9);
 const pub = ({ number, status, subtotal, delivery_fee, total, payment, created_at, items }: Row): TrackedOrder => ({ number, status, subtotal, delivery_fee, total, payment, created_at, items });

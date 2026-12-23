@@ -38,7 +38,8 @@ Sədərəkdəki mağazalar üçün onlayn bazar. Next.js (App Router) + Supabase
 
 `src/lib/auth.ts` içində `requireKind`: müştəri, satıcı, kuryer və admin yalnız öz səhifələrini açır.
 Nömrə ilə qeydiyyat SMS-sizdir: nömrə `994…@phone.sedmark.invalid` texniki emailinə çevrilir (`src/lib/phone.ts`).
-Email təsdiqi üçün Supabase → Authentication → Emails → Confirm signup şablonundakı link belə olmalıdır:
+Email təsdiq linki standart şablonla `/auth/welcome` səhifəsinə gəlir və istənilən brauzerdə profili açır.
+Öz SMTP-n olanda (domen lazımdır) Supabase → Authentication → Emails → Confirm sign up şablonunda bu link daha yaxşıdır:
 `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`
 
 ## Kodda vacib qaydalar

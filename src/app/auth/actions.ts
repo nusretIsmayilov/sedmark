@@ -6,6 +6,7 @@ import { HOME, kindOf } from "@/lib/auth";
 import { errorText } from "@/lib/format";
 import { normalizePhone, phoneEmail } from "@/lib/phone";
 import { serviceDb } from "@/lib/supabase/admin";
+import { mailAuth } from "@/lib/supabase/mail";
 import { db } from "@/lib/supabase/server";
 import type { State } from "@/lib/types";
 
@@ -41,9 +42,10 @@ export async function signUp(_: State, f: FormData): Promise<State> {
 
   if (byEmail) {
     const origin = head.get("origin") ?? "";
-    const { data, error } = await (await db()).auth.signUp({ email: text(f, "email"), password, options: { data: meta, emailRedirectTo: `${origin}/auth/callback` } });
+    const { data, error } = await mailAuth().signUp({ email: text(f, "email"), password, options: { data: meta, emailRedirectTo: `${origin}/auth/welcome` } });
     if (error) return { error: errorText(error.message) };
     if (!data.session) return { ok: "Emailinə təsdiq linki göndərdik. Linkə basanda hesabın özü açılacaq." };
+    await (await db()).auth.setSession(data.session);
     redirect(start);
   }
 

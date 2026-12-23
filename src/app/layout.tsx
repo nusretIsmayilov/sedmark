@@ -1,37 +1,47 @@
-import type { Metadata } from "next";
+import { Search, User } from "lucide-react";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import "@fontsource-variable/archivo/wdth.css";
 import "./globals.css";
-import { signOut } from "./auth/actions";
-import { CatalogMenu } from "@/components/CatalogMenu";
+import { Bell } from "@/components/Bell";
+import { KindNav } from "@/components/BottomNav";
 import { CartLink } from "@/components/CartLink";
-import { getUser } from "@/lib/auth";
+import { CatalogMenu, OpenCatalog } from "@/components/CatalogMenu";
+import { Tilt } from "@/components/Tilt";
+import { getUser, HOME } from "@/lib/auth";
 import { getCategories } from "@/lib/categories";
 
 export const metadata: Metadata = {
   title: { default: "Sedmark: Sədərək qiyməti, qapında", template: "%s | Sedmark" },
   description: "Sədərəkdəki mağazalardan onlayn sifariş: geyim, ayaqqabı, ev, texnika və daha çox. Bakı, Xırdalan, Masazır və Sumqayıta çatdırılma.",
 };
+export const viewport: Viewport = { colorScheme: "light", themeColor: "#ffffff" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [user, categories] = await Promise.all([getUser(), getCategories()]);
+  const user = await getUser(), kind = user?.kind ?? "customer", shopper = kind === "customer";
+  const categories = shopper || kind === "admin" ? await getCategories() : [];
   return (
     <html lang="az">
-      <body>
-        <header className="hd"><div className="wrap">
-          <Link className="logo" href="/"><i />Sedmark</Link>
-          <CatalogMenu categories={categories} />
-          <nav>
-            <Link href="/track">Sifarişi izlə</Link>
-            <Link href="/shop">Mağazam</Link>
-            {(user?.role === "courier" || user?.role === "admin") && <Link href="/courier">Kuryer</Link>}
-            {user?.role === "admin" && <Link href="/admin">Admin</Link>}
-            {user ? <form action={signOut}><button className="navb">Çıxış</button></form> : <Link href="/login">Daxil ol</Link>}
-          </nav>
-          <CartLink />
-        </div></header>
+      <body className={`k-${kind}`}>
+        {shopper && <p className="strip">Qapıda yoxla, bəyənsən ödə.<span> Bakı, Xırdalan, Masazır, Sumqayıt.</span></p>}
+        <header className="hd">
+          <div className="wrap">
+            <Link className="logo" href={HOME[kind]}><i />sedmark</Link>
+            {shopper ? <form className="find" action="/" role="search"><Search /><input name="q" type="search" placeholder="Məhsul axtar: köynək, qazan, qulaqlıq" aria-label="Məhsul axtar" /><button aria-label="Axtar"><Search /></button></form> : <KindNav kind={kind} place="top" />}
+            <div className="icos">
+              {user && <Bell />}
+              {shopper && <CartLink />}
+              <Link href={user ? "/profile" : "/login"} className={user ? "ico" : "ico txt"} aria-label={user ? "Profil" : "Daxil ol"}><User />{!user && <span>Daxil ol</span>}</Link>
+            </div>
+          </div>
+          {shopper && <nav className="cats wrap" aria-label="Kateqoriyalar"><OpenCatalog />{categories.filter((c) => c.parent_id === null).slice(0, 8).map((c) => <Link key={c.id} href={`/?cat=${c.id}`}>{c.name}</Link>)}<Link href="/orders" className="right">{user ? "Sifarişlərim" : "Sifarişi izlə"}</Link></nav>}
+        </header>
         <main>{children}</main>
-        <footer className="band ft"><div className="wrap">Sedmark. Sədərəkdə seç, evindən sifariş et, qapında təhvil al.</div></footer>
+        {shopper && <footer className="ft"><div className="wrap"><div><b className="logo"><i />sedmark</b><p>Sədərəkdə seç, evindən sifariş et, qapında təhvil al.</p></div>
+          <nav><Link href="/orders">Sifarişi izlə</Link>{!user && <Link href="/signup?tip=satici">Sədərəkdə mağazan var? Satıcı ol</Link>}</nav></div></footer>}
+        {categories.length > 0 && <CatalogMenu categories={categories} />}
+        <KindNav kind={kind} place="bottom" />
+        <Tilt />
       </body>
     </html>
   );

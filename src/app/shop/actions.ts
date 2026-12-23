@@ -1,14 +1,15 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { getMyStore, requireUser } from "@/lib/auth";
+import { getMyStore, requireSeller } from "@/lib/auth";
 import { errorText, STANDARD } from "@/lib/format";
+import { readReason, SOLD_OUT } from "@/lib/reason";
 import { db } from "@/lib/supabase/server";
 import type { ProductStatus, State } from "@/lib/types";
 
 const text = (f: FormData, k: string, max = 200) => String(f.get(k) ?? "").trim().slice(0, max);
 
 export async function openStore(_: State, f: FormData): Promise<State> {
-  const user = await requireUser("/shop");
+  const user = await requireSeller("/shop");
   if (await getMyStore(user.id)) return { error: "Sənin artıq mağazan var." };
   const name = text(f, "name", 80), spot = text(f, "spot", 80), phone = text(f, "phone", 30);
   if (name.length < 2 || !spot || phone.replace(/\D/g, "").length < 9) return { error: "Ad, yer və telefonu tam yaz." };
@@ -25,7 +26,7 @@ export type ProductInput = {
 };
 
 export async function saveProduct(input: ProductInput): Promise<{ error: string } | { id: string }> {
-  const user = await requireUser("/shop");
+  const user = await requireSeller("/shop");
   const store = await getMyStore(user.id);
   if (!store) return { error: "Əvvəlcə mağaza aç." };
   input = { ...input, variants: input.variants.map((v) => ({ ...v, color: v.color.trim() || STANDARD })) };
@@ -91,7 +92,10 @@ export async function saveProduct(input: ProductInput): Promise<{ error: string 
     const { error } = await supabase.from("product_images").delete().in("id", old.map((o) => o.id));
     if (error) return fail(error.message);
     const gone = old.map((o) => o.path as string).filter((p) => !input.images.some((i) => i.path === p));
-    if (gone.length) await supabase.storage.from("product-images").remove(gone);
+    // Sifarişlərdə göstərilən şəkil saxlanılır
+    const { data: used } = gone.length ? await supabase.from("order_items").select("image_path").in("image_path", gone) : { data: [] };
+    const free = gone.filter((p) => !used?.some((u) => u.image_path === p));
+    if (free.length) await supabase.storage.from("product-images").remove(free);
   }
   const { error } = await supabase.from("products").update({ status: input.status }).eq("id", id);
   if (error) return fail(error.message);
@@ -101,10 +105,45 @@ export async function saveProduct(input: ProductInput): Promise<{ error: string 
 }
 const measurements = (v: { width: number | null; length: number | null }) => ({ ...(v.width ? { width: v.width } : {}), ...(v.length ? { length: v.length } : {}) });
 
-export async function confirmItem(id: string, available: boolean, _: State): Promise<State> {
-  const { error } = await (await db()).rpc("confirm_item", { p_item: id, p_available: available });
+function refresh() {
+  revalidatePath("/shop", "layout");
+  revalidatePath("/admin", "layout");
+}
+export async function confirmItem(id: string, _: State): Promise<State> {
+  const { error } = await (await db()).rpc("confirm_item", { p_item: id, p_available: true });
   if (error) return { error: errorText(error.message) };
-  revalidatePath("/shop");
-  revalidatePath("/admin");
+  refresh();
+  return null;
+}
+export async function cancelItem(id: string, _: State, f: FormData): Promise<State> {
+  const { error } = await (await db()).rpc("store_cancel_item", { p_item: id, p_reason: readReason(f), p_sold_out: f.get("reason") === SOLD_OUT });
+  if (error) return { error: errorText(error.message) };
+  refresh();
+  return null;
+}
+/** Siyahıdan bir kliklə satışa çıxarmaq və ya arxivə atmaq. */
+export async function setProductStatus(id: string, status: ProductStatus, _: State): Promise<State> {
+  const store = await getMyStore((await requireSeller("/shop")).id), supabase = await db();
+  if (!store) return { error: "Əvvəlcə mağaza aç." };
+  if (status === "active") {
+    const { count } = await supabase.from("product_images").select("id", { count: "exact", head: true }).eq("product_id", id);
+    if (!count) return { error: "Əvvəlcə şəkil əlavə et." };
+  }
+  const { error } = await supabase.from("products").update({ status }).eq("id", id).eq("store_id", store.id);
+  if (error) return { error: errorText(error.message) };
+  refresh();
+  return null;
+}
+export async function saveStore(_: State, f: FormData): Promise<State> {
+  const store = await getMyStore((await requireSeller("/profile")).id);
+  if (!store) return { error: "Əvvəlcə mağaza aç." };
+  const name = text(f, "name", 80), spot = text(f, "spot", 80), phone = text(f, "phone", 30), logo_path = text(f, "logo_path") || null;
+  if (name.length < 2 || !spot || phone.replace(/\D/g, "").length < 9) return { error: "Ad, yer və telefonu tam yaz." };
+  if (logo_path && !logo_path.startsWith(`${store.id}/`)) return { error: "Şəkil düzgün deyil." };
+  const supabase = await db();
+  const { error } = await supabase.from("stores").update({ name, spot, phone, logo_path }).eq("id", store.id);
+  if (error) return { error: errorText(error.message) };
+  if (store.logo_path && store.logo_path !== logo_path) await supabase.storage.from("product-images").remove([store.logo_path]);
+  refresh();
   return { ok: "Yadda saxlanıldı." };
 }

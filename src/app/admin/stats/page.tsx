@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AdminNav } from "@/components/AdminNav";
-import { percent, PeriodSums, PeriodTabs, ProductTable, SalesChart, Tiles, toPeriod } from "@/components/Stats";
+import { CancelTable, percent, PeriodSums, PeriodTabs, ProductTable, SalesChart, Tiles, toPeriod } from "@/components/Stats";
 import { requireAdmin } from "@/lib/auth";
 import { money, ORDER_STATUS } from "@/lib/format";
 import { db } from "@/lib/supabase/server";
@@ -17,10 +17,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
   const placed = Object.values(s.statuses).reduce((a, b) => a + b, 0);
   const sum = (l: { balance?: number; on_hand?: number }[], k: "balance" | "on_hand") => l.reduce((a, x) => a + (x[k] ?? 0), 0);
   return (
-    <section className="band"><div className="wrap">
+    <section className="wrap page">
       <AdminNav at="/admin/stats" />
       <PeriodTabs path="/admin/stats" value={period} />
-      <Tiles items={[[money(s.commission + s.fees), `Sedmark gəliri: komissiya ${money(s.commission)}, çatdırılma ${money(s.fees)}`], [money(s.gross), "Satış"], [s.orders, `Çatdırılan sifariş, orta ${money(s.orders ? s.gross / s.orders : 0)}`], [s.sold_qty, "Satılan mal"], [`${s.returned_qty} (${percent(s.returned_qty, s.returned_qty + s.sold_qty)})`, `Qaytarılan mal, ${money(s.returned_gross)}`], [placed, "Verilən sifariş"]]} />
+      <Tiles items={[[money(s.commission + s.fees), `Sedmark gəliri: komissiya ${money(s.commission)}, çatdırılma ${money(s.fees)}`], [money(s.gross), "Satış"], [s.orders, `Çatdırılan sifariş, orta ${money(s.orders ? s.gross / s.orders : 0)}`], [s.sold_qty, "Satılan mal"], [`${s.returned_qty} (${percent(s.returned_qty, s.returned_qty + s.sold_qty)})`, `Qaytarılan mal, ${money(s.returned_gross)}`], [placed, `Verilən sifariş, ${s.cancelled.orders} ləğv`]]} />
       <h2>Pul indi haradadır</h2>
       <Tiles items={[[money(sum(s.stores, "balance")), "Mağazalara borcumuz"], [money(sum(s.couriers, "on_hand")), "Kuryerlərin üzərində nağd"], [money(s.unpaid), "Çatdırılıb, ödəniş yazılmayıb"]]} />
       <SalesChart s={s} period={period} />
@@ -28,10 +28,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
       <h2>Mağazalar</h2>
       <div className="scroll"><table><thead><tr><th>Mağaza</th><th className="n">Satıldı</th><th className="n">Qaytarıldı</th><th className="n">Satış</th><th className="n">Komissiya</th><th className="n">Borcumuz</th></tr></thead><tbody>{s.stores.map((x) => <tr key={x.id}><td>{x.name}</td><td className="n">{x.sold}</td><td className="n">{x.returned} ({percent(x.returned, x.returned + x.sold)})</td><td className="n">{money(x.gross)}</td><td className="n">{money(x.commission)}</td><td className="n">{money(x.balance)}</td></tr>)}</tbody></table></div>
       <h2>Kuryerlər</h2>
-      {!s.couriers.length ? <p className="mut">Hələ kuryer yoxdur.</p> : <div className="scroll"><table><thead><tr><th>Kuryer</th><th className="n">Çatdırdı</th><th className="n">Tam qaytarma</th><th className="n">Hissəvi</th><th className="n">Orta vaxt</th><th className="n">Nağd</th><th className="n">Kart</th><th className="n">Üzərində</th></tr></thead><tbody>{s.couriers.map((c) => <tr key={c.id}><td>{c.name}</td><td className="n">{c.delivered}</td><td className="n">{c.returned}</td><td className="n">{c.partial}</td><td className="n">{c.avg_minutes === null ? "" : `${c.avg_minutes} dəq`}</td><td className="n">{money(c.cash)}</td><td className="n">{money(c.card)}</td><td className="n">{money(c.on_hand)}</td></tr>)}</tbody></table></div>}
+      {!s.couriers.length ? <p className="mut">Hələ kuryer yoxdur.</p> : <div className="scroll"><table><thead><tr><th>Kuryer</th><th className="n">Çatdırdı</th><th className="n">Tam qaytarma</th><th className="n">Hissəvi</th><th className="n">Yolda ləğv</th><th className="n">Orta vaxt</th><th className="n">Nağd</th><th className="n">Kart</th><th className="n">Üzərində</th></tr></thead><tbody>{s.couriers.map((c) => <tr key={c.id}><td>{c.name}</td><td className="n">{c.delivered}</td><td className="n">{c.returned}</td><td className="n">{c.partial}</td><td className="n">{c.cancelled}</td><td className="n">{c.avg_minutes === null ? "" : `${c.avg_minutes} dəq`}</td><td className="n">{money(c.cash)}</td><td className="n">{money(c.card)}</td><td className="n">{money(c.on_hand)}</td></tr>)}</tbody></table></div>}
       <ProductTable s={s} />
+      <CancelTable c={s.cancelled} />
       {s.zones.length > 0 && <><h2>Zonalar</h2><table><thead><tr><th>Zona</th><th className="n">Sifariş</th><th className="n">Satış</th></tr></thead><tbody>{s.zones.map((z) => <tr key={z.name}><td>{z.name}</td><td className="n">{z.orders}</td><td className="n">{money(z.gross)}</td></tr>)}</tbody></table></>}
       {placed > 0 && <><h2>Verilən sifarişlərin vəziyyəti</h2><table><tbody>{(Object.keys(ORDER_STATUS) as OrderStatus[]).filter((k) => s.statuses[k]).map((k) => <tr key={k}><td>{ORDER_STATUS[k]}</td><td className="n">{s.statuses[k]}</td></tr>)}</tbody></table></>}
-    </div></section>
+    </section>
   );
 }

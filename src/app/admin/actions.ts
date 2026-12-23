@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { errorText, money } from "@/lib/format";
+import { readReason } from "@/lib/reason";
 import { db } from "@/lib/supabase/server";
 import type { State } from "@/lib/types";
 
@@ -20,7 +21,7 @@ async function run(fn: string, args: Record<string, unknown>, ok?: (data: unknow
   revalidatePath("/admin", "layout");
   return ok ? { ok: ok(data) } : null;
 }
-export const cancelOrder = async (id: string, _: State) => run("set_order_status", { p_order: id, p_status: "cancelled" });
+export const cancelOrder = async (id: string, _: State, f: FormData) => run("admin_cancel_order", { p_order: id, p_reason: readReason(f) });
 export const continuePartial = async (id: string, _: State) => run("continue_partial", { p_order: id });
 export const assignCourier = async (id: string, _: State, f: FormData) =>
   run("assign_courier", { p_order: id, p_courier: String(f.get("courier") ?? "") || null }, () => "Yadda saxlanıldı.");

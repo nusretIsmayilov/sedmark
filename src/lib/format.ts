@@ -1,4 +1,4 @@
-import type { ItemStatus, OrderStatus, Outcome, ProductStatus, StoreStatus } from "./types";
+import type { CancelBy, ItemStatus, OrderStatus, Outcome, ProductStatus, StoreStatus } from "./types";
 
 export const money = (n: number) => `${Number.isInteger(+n) ? +n : (+n).toFixed(2)} ₼`;
 /** Rəngi və ya ölçüsü olmayan mal bazada bu adla saxlanır və müştəriyə göstərilmir. */
@@ -14,15 +14,17 @@ export const ORDER_STATUS: Record<OrderStatus, string> = {
   new: "Qəbul edildi", confirmed: "Mağaza təsdiqlədi", on_the_way: "Yolda",
   delivered: "Çatdırıldı", returned: "Qaytarıldı", cancelled: "Ləğv edildi",
 };
-export const ITEM_STATUS: Record<ItemStatus, string> = { pending: "Təsdiq gözləyir", confirmed: "Var", unavailable: "Yoxdur" };
+export const ITEM_STATUS: Record<ItemStatus, string> = { pending: "Təsdiq gözləyir", confirmed: "Var", unavailable: "Mağaza ləğv etdi" };
 export const STORE_STATUS: Record<StoreStatus, string> = { pending: "Təsdiq gözləyir", approved: "Təsdiqlənib", suspended: "Dayandırılıb" };
 export const PRODUCT_STATUS: Record<ProductStatus, string> = { draft: "Qaralama", active: "Satışda", archived: "Arxiv" };
+export const CANCEL_BY: Record<CancelBy, string> = { customer: "Müştəri", store: "Mağaza", admin: "Sedmark" };
 export const PAYMENT = { cash: "nağd", card: "kartla" } as const;
 /** Mağazanın gördüyü vəziyyət: malın harada olduğu. */
-export function itemState(i: { status: ItemStatus; outcome: Outcome; picked_up_at?: string | null }) {
+export function itemState(i: { status: ItemStatus; outcome: Outcome; picked_up_at?: string | null; returned_to_store_at?: string | null }) {
   if (i.outcome === "sold") return "Satıldı";
-  if (i.outcome === "returned") return "Müştəri qaytardı";
-  if (i.outcome === "cancelled") return "Sifariş ləğv edildi";
+  const back = i.picked_up_at && !i.returned_to_store_at ? ", kuryer geri gətirir" : "";
+  if (i.outcome === "returned") return `Müştəri qaytardı${back}`;
+  if (i.outcome === "cancelled") return `Ləğv edildi${back}`;
   if (i.status !== "confirmed") return ITEM_STATUS[i.status];
   return i.picked_up_at ? "Kuryerdə" : "Kuryeri gözləyir";
 }
@@ -36,16 +38,19 @@ const ERRORS: [string, string][] = [
   ["ALREADY_HANDLED", "Bu mal artıq cavablandırılıb."],
   ["INVALID_TRANSITION", "Status artıq dəyişib. Səhifəni yenilə."],
   ["NOTHING_TO_PAY", "Bu mağazaya ödəniləcək məbləğ yoxdur."],
+  ["REASON_REQUIRED", "Ləğv etmə səbəbini seç və ya yaz."],
+  ["IS_SELLER", "Bu hesab satıcıdır. Kuryer üçün ayrıca hesab lazımdır."],
+  ["row-level security", "Bu əməliyyat üçün icazən yoxdur."],
   ["ALREADY_PICKED", "Kuryer malı artıq götürüb, dəyişmək olmaz."],
   ["NOT_A_COURIER", "Bu istifadəçi kuryer deyil."],
-  ["USER_NOT_FOUND", "Bu emaillə hesab yoxdur. Kuryer əvvəlcə saytda qeydiyyatdan keçməlidir."],
+  ["USER_NOT_FOUND", "Belə hesab yoxdur. Kuryer əvvəlcə saytda qeydiyyatdan keçməlidir."],
   ["IS_ADMIN", "Bu hesab admindir. Admin onsuz da çatdırılma edə bilər."],
   ["COURIER_BUSY", "Kuryerin açıq sifarişi və ya təhvil vermədiyi pul var."],
   ["NO_CASH", "Kuryerdə təhvil alınacaq nağd pul yoxdur."],
   ["FORBIDDEN", "Bu əməliyyat üçün icazən yoxdur."],
-  ["Invalid login credentials", "Email və ya parol səhvdir."],
+  ["Invalid login credentials", "Nömrə, email və ya parol səhvdir."],
   ["Email not confirmed", "Əvvəlcə emailinə gələn linkdən hesabı təsdiqlə."],
-  ["already registered", "Bu email artıq qeydiyyatdan keçib."],
+  ["already", "Bu nömrə və ya email artıq qeydiyyatdan keçib."],
   ["Password should", "Parol zəifdir. Daha uzun parol seç."],
   ["rate limit", "Çox cəhd oldu. Bir az sonra yenidən yoxla."],
   ["product_variants_product_id_color_size_key", "Eyni rəng və ölçü iki dəfə yazılıb."],

@@ -25,11 +25,21 @@ Sədərəkdəki mağazalar üçün onlayn bazar. Next.js (App Router) + Supabase
 
 | Yol | Kim üçün |
 | --- | --- |
-| `/`, `/product/[id]`, `/cart`, `/track` | Müştəri, qeydiyyat lazım deyil |
+| `/`, `/product/[id]`, `/cart` | Müştəri, qeydiyyat lazım deyil |
 | `/shop` | Satıcı: mağaza açmaq, məhsul yükləmək, malı təsdiqləmək |
 | `/shop/stats` | Mağaza statistikası |
-| `/courier` | Kuryer: malı götürmək, təhvil vermək, ödəniş almaq |
+| `/shop/orders` | Mağazanın sifarişləri: təsdiq və ya səbəblə ləğv |
+| `/orders` | Müştəri: sifarişlər, izləmə, ləğv |
+| `/profile` | Hamı: məlumatlar, mağaza loqosu, çıxış |
+| `/courier`, `/courier/stats` | Kuryer: götürmək, təhvil vermək, ödəniş, geri qaytarma |
 | `/admin` | Admin: sifarişlər və kuryer təyini; `/admin/stores`, `/admin/couriers`, `/admin/stats` |
+
+## İstifadəçi tipləri
+
+`src/lib/auth.ts` içində `requireKind`: müştəri, satıcı, kuryer və admin yalnız öz səhifələrini açır.
+Nömrə ilə qeydiyyat SMS-sizdir: nömrə `994…@phone.sedmark.invalid` texniki emailinə çevrilir (`src/lib/phone.ts`).
+Email təsdiqi üçün Supabase → Authentication → Emails → Confirm signup şablonundakı link belə olmalıdır:
+`{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`
 
 ## Kodda vacib qaydalar
 
@@ -39,7 +49,7 @@ Sədərəkdəki mağazalar üçün onlayn bazar. Next.js (App Router) + Supabase
 
 ## Hələ yoxdur
 
-Parol bərpası, sifariş bildirişləri.
+Parol bərpası, telefon bağlı olanda gələn push bildirişlər.
 
 ## Sifarişin yolu
 

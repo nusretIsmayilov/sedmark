@@ -1,10 +1,12 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
+import { Camera, ImagePlus, Star, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { saveProduct } from "@/app/shop/actions";
 import { imageUrl, PRODUCT_STATUS, STANDARD } from "@/lib/format";
 import { bySize, SIZES } from "@/lib/sizes";
+import { shrink } from "@/lib/image";
 import { browserDb } from "@/lib/supabase/client";
 import type { Category, Product, ProductStatus } from "@/lib/types";
 
@@ -22,17 +24,6 @@ function group(p?: Product): Color[] {
     c.rows.push({ id: v.id, size: v.size, stock: String(v.stock), base: v.stock, width: String(v.measurements?.width ?? ""), length: String(v.measurements?.length ?? "") });
   });
   return out.length ? out : [{ key: "first", name: "", hex: "#1d1d1d", rows: [] }];
-}
-
-/** Telefon şəkillərini yükləməzdən əvvəl kiçildir: 1600 px, JPEG. */
-async function shrink(file: File): Promise<Blob> {
-  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-  const c = document.createElement("canvas");
-  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-  const g = c.getContext("2d")!;
-  g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
-  return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("blob"))), "image/jpeg", 0.85));
 }
 
 export function ProductEditor({ storeId, categories, product }: { storeId: string; categories: Category[]; product?: Product }) {
@@ -89,33 +80,38 @@ export function ProductEditor({ storeId, categories, product }: { storeId: strin
   const offered = (c: Color) => [...new Set([...SIZES[type], STANDARD, ...c.rows.map((r) => r.size)])].sort(bySize);
   return (
     <form className="form" onSubmit={save}>
-      <fieldset><legend>Şəkillər</legend>
-        <div className="thumbs edit">{images.map((img, ix) => (
-          <div key={img.path}><img src={imageUrl(img.path)} alt={`Şəkil ${ix + 1}`} />
-            <select aria-label="Şəklin rəngi" value={img.color ?? ""} onChange={(e) => setImages(images.map((x) => (x === img ? { ...x, color: e.target.value || null } : x)))}><option value="">Bütün rənglər</option>{colors.filter((c) => c.name.trim()).map((c) => <option key={c.key}>{c.name.trim()}</option>)}</select>
-            <div className="acts">{ix > 0 && <button type="button" className="rm" onClick={() => setImages([img, ...images.filter((x) => x !== img)])}>Əsas et</button>}<button type="button" className="rm" onClick={() => setImages(images.filter((x) => x !== img))}>Sil</button></div></div>))}</div>
-        <label>Şəkil əlavə et (ən çoxu 10)<input type="file" accept="image/*" multiple disabled={!!busy || images.length >= 10} onChange={(e) => { const t = e.target; upload(t.files).finally(() => { t.value = ""; }); }} /></label>
-      </fieldset>
-      <label>Ad<input value={f.name} onChange={set("name")} minLength={2} maxLength={120} placeholder="Məs. Pambıq yataq dəsti, 2 nəfərlik" required /></label>
-      <label>Kateqoriya<select value={f.category} onChange={(e) => pickCategory(e.target.value)} required><option value="" disabled>Seç</option>{parents.map((p) => {
+      <label><span>Kateqoriya</span><select value={f.category} onChange={(e) => pickCategory(e.target.value)} required><option value="" disabled>Seç</option>{parents.map((p) => {
         const kids = categories.filter((c) => c.parent_id === p.id);
         return kids.length ? <optgroup key={p.id} label={p.name}>{kids.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</optgroup> : <option key={p.id} value={p.id}>{p.name}</option>;
       })}</select></label>
-      <div className="two"><label>Qiymət, ₼<input value={f.price} onChange={set("price")} inputMode="decimal" required /></label><label>Köhnə qiymət (endirim varsa)<input value={f.old} onChange={set("old")} inputMode="decimal" /></label></div>
-      <label>Təsvir<textarea value={f.description} onChange={set("description")} rows={3} maxLength={2000} placeholder="Material, ölçü, istehsalçı ölkə, qulluq" /></label>
+      <label><span>Malın adı</span><input value={f.name} onChange={set("name")} minLength={2} maxLength={120} placeholder="Məs. Pambıq yataq dəsti, 2 nəfərlik" required /></label>
       {colors.map((c, n) => (
-        <fieldset key={c.key}><legend>Rəng {n + 1}</legend>
-          <div className="clr"><label>{colors.length > 1 ? "Rəngin adı" : "Rəngin adı (rəngi yoxdursa, boş saxla)"}<input value={c.name} onChange={(e) => { const old = c.name.trim(), now = e.target.value.trim(); const hex = HEX[now.toLocaleLowerCase("az")]; patch(c.key, { name: e.target.value, ...(hex ? { hex } : {}) }); if (old) setImages((x) => x.map((i) => (i.color === old ? { ...i, color: now || null } : i))); }} placeholder="Qara" maxLength={40} required={colors.length > 1} /></label><label>Çalar<input type="color" value={c.hex} onChange={(e) => patch(c.key, { hex: e.target.value })} /></label>
+        <fieldset key={c.key}><legend>{colors.length > 1 ? `Rəng və ölçü ${n + 1}` : "Rəng və ölçü"}</legend>
+          <div className="clr"><label>{colors.length > 1 ? "Rəngin adı" : "Rəngin adı (istəyə görə)"}<input value={c.name} onChange={(e) => { const old = c.name.trim(), now = e.target.value.trim(); const hex = HEX[now.toLocaleLowerCase("az")]; patch(c.key, { name: e.target.value, ...(hex ? { hex } : {}) }); if (old) setImages((x) => x.map((i) => (i.color === old ? { ...i, color: now || null } : i))); }} placeholder="Qara" maxLength={40} required={colors.length > 1} /></label><label>Çalar<input type="color" value={c.hex} onChange={(e) => patch(c.key, { hex: e.target.value })} /></label>
             {colors.length > 1 && <button type="button" className="rm" onClick={() => setColors(colors.filter((x) => x !== c))}>Rəngi sil</button>}</div>
           <span className="lb">Ölçülər</span>
           <div className="opts">{offered(c).map((s) => <button type="button" className="opt" key={s} aria-pressed={c.rows.some((r) => r.size === s)} onClick={() => toggle(c, s)}>{s}</button>)}</div>
-          {c.rows.length > 0 && <table className="vt"><thead><tr><th>Ölçü</th><th>Stok</th><th>En, sm</th><th>Uzunluq, sm</th></tr></thead><tbody>{c.rows.map((r) => (
+          {c.rows.length > 0 && <table className="vt"><thead><tr><th>Ölçü</th><th>Stok</th><th>En, sm*</th><th>Uzunluq, sm*</th></tr></thead><tbody>{c.rows.map((r) => (
             <tr key={r.size}><td><b>{r.size}</b></td>
               <td><input type="number" min={0} step={1} value={r.stock} aria-label={`${r.size} stok`} onChange={(e) => patchRow(c, r.size, { stock: e.target.value })} required /></td>
               <td><input type="number" min={0} step="0.5" value={r.width} aria-label={`${r.size} en`} onChange={(e) => patchRow(c, r.size, { width: e.target.value })} /></td>
               <td><input type="number" min={0} step="0.5" value={r.length} aria-label={`${r.size} uzunluq`} onChange={(e) => patchRow(c, r.size, { length: e.target.value })} /></td></tr>))}</tbody></table>}
+          {c.rows.length > 0 && <small className="mut">* yazmaq məcburi deyil, amma müştəri ölçünü düzgün seçir.</small>}
         </fieldset>))}
       <button type="button" className="btn ghost" onClick={() => setColors([...colors, { key: crypto.randomUUID(), name: "", hex: "#888888", rows: (colors.at(-1)?.rows ?? []).map((r) => ({ ...r, id: null, base: 0 })) }])}>Başqa rəng əlavə et</button>
+      <fieldset><legend>Şəkillər ({images.length}/10)</legend>
+        <div className="shots">{images.map((img, ix) => (
+          <div key={img.path} className="shot"><img src={imageUrl(img.path)} alt={`Şəkil ${ix + 1}`} />
+            {ix === 0 ? <b className="badge">Əsas</b> : <button type="button" className="sb l" aria-label="Əsas şəkil et" onClick={() => setImages([img, ...images.filter((x) => x !== img)])}><Star /></button>}
+            <button type="button" className="sb" aria-label="Şəkli sil" onClick={() => setImages(images.filter((x) => x !== img))}><Trash2 /></button>
+            {colors.filter((c) => c.name.trim()).length > 1 && <select aria-label="Şəklin rəngi" value={img.color ?? ""} onChange={(e) => setImages(images.map((x) => (x === img ? { ...x, color: e.target.value || null } : x)))}><option value="">Bütün rənglər</option>{colors.filter((c) => c.name.trim()).map((c) => <option key={c.key}>{c.name.trim()}</option>)}</select>}
+          </div>))}
+          {images.length < 10 && <><label className="shot add"><ImagePlus /><span>Qalereya</span><input type="file" accept="image/*" multiple disabled={!!busy} onChange={(e) => { const t = e.target; upload(t.files).finally(() => { t.value = ""; }); }} /></label>
+          <label className="shot add cam"><Camera /><span>Kamera</span><input type="file" accept="image/*" capture="environment" disabled={!!busy} onChange={(e) => { const t = e.target; upload(t.files).finally(() => { t.value = ""; }); }} /></label></>}
+        </div>
+      </fieldset>
+      <div className="two"><label>Qiymət, ₼<input value={f.price} onChange={set("price")} inputMode="decimal" required /></label><label>Köhnə qiymət (istəyə görə)<input value={f.old} onChange={set("old")} inputMode="decimal" /></label></div>
+      <label>Təsvir (istəyə görə)<textarea value={f.description} onChange={set("description")} rows={3} maxLength={2000} placeholder="Material, ölçü, istehsalçı ölkə, qulluq" /></label>
       <label>Vəziyyət<select value={f.status} onChange={set("status")}>{Object.entries(PRODUCT_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
       {error && <p className="err" role="alert">{error}</p>}
       <button className="btn" disabled={!!busy}>{busy || "Yadda saxla"}</button>

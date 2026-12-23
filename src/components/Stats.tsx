@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { money } from "@/lib/format";
-import type { Period, SalesStats } from "@/lib/types";
+import { CANCEL_BY, money } from "@/lib/format";
+import type { CancelBy, CancelStats, Period, SalesStats } from "@/lib/types";
 
 const PERIODS: Record<Period, string> = { today: "Bu gün", week: "Bu həftə", month: "Bu ay", year: "Bu il", all: "Bütün dövr" };
 const MONTHS = ["yan", "fev", "mar", "apr", "may", "iyn", "iyl", "avq", "sen", "okt", "noy", "dek"];
@@ -41,4 +41,10 @@ export const PeriodSums = ({ s }: { s: SalesStats }) => (
 export const ProductTable = ({ s }: { s: SalesStats }) => (
   <section><h2>Nələr satıldı</h2>{!s.products.length ? <p className="mut">Bu dövrdə satış və ya qaytarma yoxdur.</p> :
     <table><thead><tr><th>Məhsul</th><th className="n">Satıldı</th><th className="n">Qaytarıldı</th><th className="n">Məbləğ</th></tr></thead><tbody>{s.products.map((p) => <tr key={p.name}><td>{p.name}</td><td className="n">{p.sold}</td><td className="n">{p.returned}</td><td className="n">{money(p.gross)}</td></tr>)}</tbody></table>}</section>
+);
+/** Kim, niyə ləğv edib. */
+export const CancelTable = ({ c }: { c: CancelStats }) => (
+  <section><h2>Ləğv edilənlər</h2>{!c.orders ? <p className="mut">Bu dövrdə ləğv yoxdur.</p> : <>
+    <Tiles items={[[c.orders, `Sifariş, ${c.qty} mal`], [money(c.amount), "İtirilən satış"], ...(Object.keys(CANCEL_BY) as CancelBy[]).map((k): [number, string] => [c.by[k] ?? 0, `${CANCEL_BY[k]} ləğv edib`]), [c.road, "Yolda olanda ləğv"]]} />
+    <table><thead><tr><th>Səbəb</th><th>Kim</th><th className="n">Sifariş</th></tr></thead><tbody>{c.reasons.map((r) => <tr key={r.by + r.reason}><td>{r.reason}</td><td>{CANCEL_BY[r.by]}</td><td className="n">{r.orders}</td></tr>)}</tbody></table></>}</section>
 );

@@ -1,34 +1,48 @@
+import { Check, MapPin, MessageCircle, Navigation, Phone, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { DeliverySteps } from "@/components/DeliverySteps";
-import { PeriodTabs, Tiles, toPeriod } from "@/components/Stats";
 import { requireCourier } from "@/lib/auth";
-import { money, PAYMENT } from "@/lib/format";
+import { CANCEL_BY, money, PAYMENT } from "@/lib/format";
 import { db } from "@/lib/supabase/server";
 import type { CourierRow, Delivery } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Kuryer" };
+export const metadata: Metadata = { title: "Çatdırılmalarım" };
+const STEPS = ["Götür", "Təhvil ver", "Ödəniş al"];
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
-  await requireCourier();
-  const { p } = await searchParams, period = toPeriod(p ?? "today"), supabase = await db();
-  const [o, st] = await Promise.all([supabase.rpc("courier_orders"), supabase.rpc("courier_stats", { p_period: period })]);
+function Card({ x }: { x: Delivery }) {
+  const step = x.status === "confirmed" ? 0 : x.status === "on_the_way" ? 1 : x.paid ? 3 : 2, off = x.status === "cancelled";
+  const wa = x.phone.replace(/\D/g, "").replace(/^0/, "994"), map = x.lat !== null && x.lng !== null
+    ? `https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${x.zone}, ${x.address}`)}`;
+  return (
+    <article className={off ? "dcard off" : "dcard"}>
+      {off && <div className="offbar" role="alert"><b>LƏĞV EDİLDİ</b><span>{x.cancel_by && CANCEL_BY[x.cancel_by]}: {x.cancel_reason}</span></div>}
+      <div className="ln"><h2>{x.number}</h2><b className="numtag">{x.zone}</b></div>
+      {!off && <ol className="prog">{STEPS.map((s, i) => <li key={s} className={i < step ? "on" : i === step ? "now" : ""}><span>{i < step ? <Check /> : i + 1}</span>{s}</li>)}</ol>}
+      {!off && <div className="cust"><b>{x.customer_name}</b><span className="iline"><MapPin />{x.address}</span>{x.note && <span className="qeyd">Qeyd: {x.note}</span>}<span className="iline"><Wallet />{money(x.total)}, {PAYMENT[x.payment]}</span>
+        <div className="calls"><a href={`tel:${x.phone}`}><Phone />Zəng</a><a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer"><MessageCircle />WhatsApp</a><a href={map} target="_blank" rel="noreferrer"><Navigation />Yol</a></div></div>}
+      <DeliverySteps o={x} />
+    </article>
+  );
+}
+export default async function Page() {
+  const user = await requireCourier(), supabase = await db();
+  const [o, st] = await Promise.all([supabase.rpc("courier_orders"), supabase.rpc("courier_stats", { p_period: "today" })]);
   if (o.error || st.error) throw new Error((o.error ?? st.error)!.message);
   const orders = o.data as Delivery[], s = st.data as CourierRow | null;
+  const groups: [string, Delivery[]][] = [
+    ["Ləğv edilib", orders.filter((x) => x.status === "cancelled")],
+    ["Müştəriyə apar", orders.filter((x) => x.status === "on_the_way")],
+    ["Mağazadan götür", orders.filter((x) => x.status === "confirmed")],
+    ["Tamamla", orders.filter((x) => x.status === "delivered" || x.status === "returned")],
+  ];
   return (
-    <section className="band narrow">
+    <section className="wrap page narrow">
       <AutoRefresh />
-      <h1>Çatdırılmalarım: {orders.length}</h1>
-      {!orders.length && <p className="mut">Sənə təyin olunmuş açıq sifariş yoxdur. Yeni sifariş burada özü görünəcək.</p>}
-      {orders.map((x) => (
-        <div className="ocard" key={x.id}>
-          <div className="ln"><h2>{x.number}</h2><b className="numtag">{x.zone}</b></div>
-          <p>{x.customer_name}, <a href={`tel:${x.phone}`}>{x.phone}</a><br /><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${x.zone}, ${x.address}`)}`} target="_blank" rel="noreferrer">{x.address}</a>{x.note && <><br />Qeyd: {x.note}</>}<br />Müştərinin seçimi: {PAYMENT[x.payment]}</p>
-          <DeliverySteps o={x} />
-        </div>))}
-      <h2>Statistikam</h2>
-      <PeriodTabs path="/courier" value={period} />
-      {s && <Tiles items={[[money(s.on_hand), "Üzərindəki nağd pul, indi"], [s.delivered, "Çatdırıldı"], [s.returned, `Tam qaytarıldı, ${s.partial} hissəvi`], [money(s.cash), "Nağd yığılıb"], [money(s.card), "Kartla ödənilib"], [s.avg_minutes === null ? "yoxdur" : `${s.avg_minutes} dəq`, "Orta çatdırılma vaxtı"]]} />}
+      <h1>Salam{user.full_name ? `, ${user.full_name.split(" ")[0]}` : ""}</h1>
+      <div className="kpi three"><div className="lead"><b>{money(s?.on_hand ?? 0)}</b><span>Üzərindəki nağd</span></div><div><b>{groups[1][1].length + groups[2][1].length}</b><span>Açıq çatdırılma</span></div><div><b>{s?.delivered ?? 0}</b><span>Bu gün çatdırdın</span></div></div>
+      {!orders.length && <div className="empty"><p>Açıq çatdırılma yoxdur. Yeni sifariş təyin olunanda bildiriş gələcək.</p></div>}
+      {groups.filter(([, l]) => l.length).map(([t, l]) => <div key={t}><h2>{t}: {l.length}</h2>{l.map((x) => <Card key={x.id} x={x} />)}</div>)}
     </section>
   );
 }

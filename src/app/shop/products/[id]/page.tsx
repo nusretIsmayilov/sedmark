@@ -1,12 +1,12 @@
 import { notFound, redirect } from "next/navigation";
 import { ProductEditor } from "@/components/ProductEditor";
-import { getMyStore, requireUser } from "@/lib/auth";
+import { getMyStore, requireSeller } from "@/lib/auth";
 import { db } from "@/lib/supabase/server";
 import type { Category, Product } from "@/lib/types";
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const store = await getMyStore((await requireUser(`/shop/products/${id}`)).id);
+  const store = await getMyStore((await requireSeller(`/shop/products/${id}`)).id);
   if (!store) redirect("/shop");
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const supabase = await db();
@@ -15,5 +15,5 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     supabase.from("categories").select("id, name, parent_id, size_type").order("sort"),
   ]);
   if (!p) notFound();
-  return <section className="band narrow"><h1>Məhsulu dəyiş</h1><ProductEditor storeId={store.id} categories={(cats ?? []) as Category[]} product={p as Product} /></section>;
+  return <section className="wrap page narrow"><h1>Məhsulu dəyiş</h1><ProductEditor storeId={store.id} categories={(cats ?? []) as Category[]} product={p as Product} /></section>;
 }

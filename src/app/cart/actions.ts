@@ -24,6 +24,7 @@ export async function getCartLines(ids: string[]): Promise<CartLine[]> {
 
 export async function placeOrder(_: State, f: FormData): Promise<State> {
   const text = (k: string, max: number) => String(f.get(k) ?? "").trim().slice(0, max);
+  const coord = (k: string) => { const v = parseFloat(String(f.get(k) ?? "")); return Number.isFinite(v) ? v : null; };
   const key = text("key", 36), phone = text("phone", 30);
   let items: { variant_id: string; qty: number }[];
   try { items = JSON.parse(String(f.get("items"))); } catch { return { error: "Səbət oxunmadı." }; }
@@ -38,10 +39,22 @@ export async function placeOrder(_: State, f: FormData): Promise<State> {
   const { data, error } = await service.rpc("place_order", {
     p_key: key, p_customer: user?.id ?? null, p_name: text("name", 100), p_phone: phone, p_address: text("address", 300),
     p_zone: Number(f.get("zone")), p_payment: f.get("payment") === "card" ? "card" : "cash", p_note: text("note", 300),
-    p_items: items.map(({ variant_id, qty }) => ({ variant_id, qty })),
+    p_items: items.map(({ variant_id, qty }) => ({ variant_id, qty })), p_lat: coord("lat"), p_lng: coord("lng"),
   });
   if (error) return { error: errorText(error.message) };
   const order = (Array.isArray(data) ? data[0] : data) as { id: string; number: string };
   (await cookies()).set("last_order", order.id, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 60 * 60 * 24 * 30, path: "/" });
   return { ok: order.number };
+}
+
+/** Koordinatdan küçə və ev nömrəsi (OpenStreetMap). Alınmasa, koordinat yenə kuryerə gedir. */
+export async function addressAt(lat: number, lng: number): Promise<string> {
+  if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180)) return "";
+  try {
+    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=az&lat=${lat}&lon=${lng}`,
+      { headers: { "User-Agent": "Sedmark/1.0 (https://sedmark.vercel.app)" }, signal: AbortSignal.timeout(6000) });
+    if (!res.ok) return "";
+    const a = ((await res.json()) as { address?: Record<string, string> }).address ?? {};
+    return [a.city ?? a.town ?? a.village, a.city_district ?? a.suburb ?? a.neighbourhood, a.road, a.house_number].filter(Boolean).join(", ");
+  } catch { return ""; }
 }

@@ -3,8 +3,8 @@
 import { Camera, ImagePlus, Star, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { saveProduct } from "@/app/shop/actions";
-import { imageUrl, PRODUCT_STATUS, STANDARD } from "@/lib/format";
+import { saveProduct } from "@/app/(app)/shop/actions";
+import { imageUrl, PRODUCT_STATUS, STANDARD, thumbPath } from "@/lib/format";
 import { bySize, SIZES } from "@/lib/sizes";
 import { shrink } from "@/lib/image";
 import { browserDb } from "@/lib/supabase/client";
@@ -53,10 +53,11 @@ export function ProductEditor({ storeId, categories, product, fixedPrice }: { fi
     const list = [...files].slice(0, 10 - images.length), storage = browserDb().storage.from("product-images");
     for (const [n, file] of list.entries()) {
       setBusy(`Şəkil yüklənir: ${n + 1}/${list.length}`);
-      let blob: Blob;
-      try { blob = await shrink(file); } catch { setError(`${file.name}: bu şəkil açılmadı. JPG və ya PNG seç.`); continue; }
-      const path = `${storeId}/${crypto.randomUUID()}.jpg`;
-      const { error } = await storage.upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000" });
+      let blob: Blob, small: Blob;
+      try { [blob, small] = await Promise.all([shrink(file), shrink(file, 520)]); } catch { setError(`${file.name}: bu şəkil açılmadı. JPG və ya PNG seç.`); continue; }
+      const path = `${storeId}/${crypto.randomUUID()}-t.jpg`;
+      const opts = { contentType: "image/jpeg", cacheControl: "31536000" };
+      const { error } = (await storage.upload(thumbPath(path), small, opts)).error ? { error: new Error("thumb") } : await storage.upload(path, blob, opts);
       if (error) { console.error(error.message); setError(`${file.name}: yüklənmədi. Yenidən yoxla.`); continue; }
       setImages((x) => [...x, { path, color: null }]);
     }

@@ -1,7 +1,7 @@
 "use client";
 import { ImagePlus } from "lucide-react";
 import { useState } from "react";
-import { saveStore } from "@/app/shop/actions";
+import { saveStore } from "@/app/(app)/shop/actions";
 import { shrink } from "@/lib/image";
 import { browserDb } from "@/lib/supabase/client";
 import type { Store } from "@/lib/types";

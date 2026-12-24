@@ -1,13 +1,13 @@
 /* eslint-disable @next/next/no-img-element */
 import { Bike, CircleX, ClipboardCheck, House, MapPin, Package, Phone, Store, Undo2, Wallet } from "lucide-react";
-import { cancelMyOrder } from "@/app/orders/actions";
-import { CANCEL_BY, dateTime, imageUrl, itemLabel, money, ORDER_STATUS, PAYMENT } from "@/lib/format";
+import { cancelMyOrder } from "@/app/(app)/orders/actions";
+import { CANCEL_BY, dateTime, imageUrl, thumbPath, itemLabel, money, ORDER_STATUS, PAYMENT } from "@/lib/format";
 import { REASONS } from "@/lib/reason";
 import type { OrderStatus, TrackedOrder } from "@/lib/types";
 import { ActionForm } from "./ActionForm";
 
 export const Thumb = ({ path, size = 56 }: { path: string | null; size?: number }) => (
-  <span className="th" style={{ width: size, height: size }}>{path ? <img src={imageUrl(path)} alt="" loading="lazy" /> : <Package />}</span>
+  <span className="th" style={{ width: size, height: size }}>{path ? <img src={imageUrl(thumbPath(path))} alt="" loading="lazy" /> : <Package />}</span>
 );
 type Step = { icon: React.ReactNode; title: string; text: string; time?: string | null; bad?: boolean };
 

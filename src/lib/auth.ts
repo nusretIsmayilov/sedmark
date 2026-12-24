@@ -2,21 +2,16 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { HOME, isStaff, kindOf, PROFILE } from "./kind";
 import { PHONE_DOMAIN } from "./phone";
 import { db } from "./supabase/server";
+export { HOME, kindOf, PROFILE } from "./kind";
 import type { Kind, MyStore, Store } from "./types";
 
-/** Hər istifadəçi tipinin öz ana səhifəsi. */
-export const HOME: Record<Kind, string> = { admin: "/admin", courier: "/courier", seller: "/shop", customer: "/" };
 /** Admin sayta müştəri kimi baxanda qoyulan cookie. */
 export const VIEW = "view_as_customer";
 /** Adminin tünd rejimi (yalnız admin görünüşündə). */
 export const THEME = "theme";
-export const PROFILE = "full_name, phone, role, is_seller, store_staff(accepted_at)";
-type Role = { role: string; is_seller: boolean; store_staff: { accepted_at: string | null }[] };
-const isStaff = (p: Role | null) => !!p?.store_staff.some((s) => s.accepted_at);
-export const kindOf = (p: Role | null): Kind =>
-  p?.role === "admin" ? "admin" : p?.role === "courier" ? "courier" : p?.is_seller || isStaff(p) ? "seller" : "customer";
 
 export const getUser = cache(async () => {
   const supabase = await db();

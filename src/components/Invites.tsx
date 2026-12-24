@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import { answerInvite } from "@/app/shop/staff/actions";
+import { answerInvite } from "@/app/(app)/shop/staff/actions";
 import { db } from "@/lib/supabase/server";
 import { ActionForm } from "./ActionForm";
 

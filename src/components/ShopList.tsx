@@ -3,8 +3,8 @@
 import { Search } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { setProductStatus } from "@/app/shop/actions";
-import { setBundleStatus } from "@/app/shop/sets/actions";
+import { setProductStatus } from "@/app/(app)/shop/actions";
+import { setBundleStatus } from "@/app/(app)/shop/sets/actions";
 import { imageUrl, money, PRODUCT_STATUS } from "@/lib/format";
 import type { ProductStatus } from "@/lib/types";
 import { ActionForm } from "./ActionForm";

@@ -58,3 +58,10 @@ Parol bərpası, telefon bağlı olanda gələn push bildirişlər.
 2. **Admin** kuryer təyin edir (`assign_courier`).
 3. **Kuryer** malı mağazadan götürür (`pickup_items`), müştəriyə verir və qaytarılan malları işarələyir (`complete_delivery`), pulu alır (`collect_payment`).
 4. **Admin** kuryerdən nağd pulu (`settle_courier`) alır, mağaza ilə hesablaşır (`create_payout`).
+
+## Səhifələr necə qurulur
+
+- `src/app/(site)`: kataloq. Statik (SSG/ISR), cookie oxumaq olmaz. Yalnız `publicDb()` istifadə et. `/axtar` istisnadır (SSR, noindex).
+- `src/app/(app)`: səbət, sifarişlər, profil, mağaza, kuryer, admin. Hər istəkdə serverdə (SSR), noindex.
+- Mal, dəst, mağaza və ya stok dəyişdirən server action sonda `refreshCatalog()` çağırmalıdır. Bazada əl ilə dəyişiklik 5 dəqiqəyə görünür.
+- Domen qoşulanda linklər və sitemap özü domenə keçir (`VERCEL_PROJECT_PRODUCTION_URL`), istəsən `NEXT_PUBLIC_SITE_URL` yaz.

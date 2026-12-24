@@ -3,6 +3,7 @@ import { Check, ChevronRight, ShoppingCart, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { addSetToCart } from "@/lib/cart";
+import { productHref, storeHref } from "@/lib/links";
 import { money } from "@/lib/format";
 import type { Bundle, StoreCard } from "@/lib/types";
 import { Avatar } from "./Avatar";
@@ -29,13 +30,13 @@ export function BundleView({ b, store }: { b: Bundle; store?: StoreCard }) {
         <h1>{b.name}</h1>
         <div><p className="price">{money(b.price)} <s>{money(full)}</s></p><p className="state">Birlikdə {money(full - b.price)} qənaət</p></div>
         {b.products.map((p, i) => (
-          <section className="setit" key={p.id}><div className="who"><Thumb path={image(i)} size={56} /><Link href={`/product/${p.id}`}><b>{p.name}</b><small className="mut">Ayrıca {money(p.price)}</small></Link></div>
+          <section className="setit" key={p.id}><div className="who"><Thumb path={image(i)} size={56} /><Link href={productHref(p)}><b>{p.name}</b><small className="mut">Ayrıca {money(p.price)}</small></Link></div>
             <Options variants={p.product_variants} value={picks[i]} onChange={(v) => { setPicks(picks.map((x, n) => (n === i ? v : x))); setMsg(""); }} /></section>))}
         {b.description && <Description text={b.description} />}
         <p className="hintb"><Undo2 />Kuryer qapıda 10 dəqiqə gözləyir. Dəstdən bir malı qaytarsan, qalanları ayrıca qiymətinə olur.</p>
         <button className="btn yel" disabled={soldOut} onClick={add}><ShoppingCart />{soldOut ? "Stokda yoxdur" : "Dəsti səbətə at"}</button>
         {msg === "added" ? <p className="okmsg" role="status"><Check />Səbətə əlavə olundu. <Link href="/cart">Səbətə keç</Link></p> : msg && <p className="err" role="alert">{msg}</p>}
-        {store && <Link className="stbox" href={`/?store=${store.id}`}><Avatar name={store.name} path={store.logo_path} size={44} /><span><b>{store.name}</b><small className="mut">Mağazanın bütün malları</small></span><ChevronRight /></Link>}
+        {store && <Link className="stbox" href={storeHref(store)}><Avatar name={store.name} path={store.logo_path} size={44} /><span><b>{store.name}</b><small className="mut">Mağazanın bütün malları</small></span><ChevronRight /></Link>}
       </div>
     </div>
   );

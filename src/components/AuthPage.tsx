@@ -2,7 +2,7 @@
 import { Mail, ShoppingBag, Smartphone, Store } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { signIn, signUp } from "@/app/auth/actions";
+import { signIn, signUp } from "@/app/(app)/auth/actions";
 import { ActionForm } from "./ActionForm";
 import { PasswordInput } from "./PasswordInput";
 

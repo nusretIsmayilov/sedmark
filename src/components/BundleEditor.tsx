@@ -3,7 +3,7 @@
 import { Check, ImagePlus, Search, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { saveBundle } from "@/app/shop/sets/actions";
+import { saveBundle } from "@/app/(app)/shop/sets/actions";
 import { imageUrl, money, PRODUCT_STATUS } from "@/lib/format";
 import { shrink } from "@/lib/image";
 import { browserDb } from "@/lib/supabase/client";

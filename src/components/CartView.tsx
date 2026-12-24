@@ -4,8 +4,9 @@ import { Banknote, CreditCard, LocateFixed, MapPinCheck, Trash2, Undo2 } from "l
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { addressAt, getCartLines, getCartSets, placeOrder } from "@/app/cart/actions";
+import { addressAt, getCartLines, getCartSets, placeOrder } from "@/app/(app)/cart/actions";
 import { type CartItem, clearCart, itemKey, itemVariants, setQty, useCart } from "@/lib/cart";
+import { bundleHref, productHref } from "@/lib/links";
 import { imageUrl, itemLabel, money, STANDARD } from "@/lib/format";
 import type { CartLine, CartSet, State, Zone } from "@/lib/types";
 import { ActionForm } from "./ActionForm";
@@ -75,8 +76,8 @@ export function CartView({ zones, name, phone }: { zones: Zone[]; name: string; 
         <div className="ci" key={key}>
           <div className="ph sq">{set ? <Collage cover={set.image} images={parts.map((l) => l.image)} /> : line?.image && <img src={imageUrl(line.image)} alt="" />}</div>
           <div>
-            {!ok ? <b className="err">Bu {set === null ? "mal" : "dəst"} artıq satışda deyil</b> : set ? <><Link href={`/set/${set.id}`}><b>{set.name}</b></Link> <span className="settag">Dəst</span>{parts.map((l) => <div className="mut" key={l.variant_id}>{itemLabel({ ...l, product_name: l.name })}</div>)}</>
-              : <><Link href={`/product/${line.product_id}`}><b>{line.name}</b></Link><div className="mut">{[line.color, line.size].filter((x) => x !== STANDARD).join(", ")}</div></>}
+            {!ok ? <b className="err">Bu {set === null ? "mal" : "dəst"} artıq satışda deyil</b> : set ? <><Link href={bundleHref(set)}><b>{set.name}</b></Link> <span className="settag">Dəst</span>{parts.map((l) => <div className="mut" key={l.variant_id}>{itemLabel({ ...l, product_name: l.name })}</div>)}</>
+              : <><Link href={productHref({ id: line.product_id, name: line.name })}><b>{line.name}</b></Link><div className="mut">{[line.color, line.size].filter((x) => x !== STANDARD).join(", ")}</div></>}
             {ok && left < 0 && <div className="err">{left + qty > 0 ? `Yalnız ${left + qty} ədəd qalıb` : "Stokda qalmayıb"}</div>}
             <div className="qty">
               {ok && <><button aria-label="Azalt" onClick={() => setQty(key, qty - 1)}>−</button><span>{qty}</span><button aria-label="Artır" disabled={left < 1 || qty >= 20} onClick={() => setQty(key, qty + 1)}>+</button></>}

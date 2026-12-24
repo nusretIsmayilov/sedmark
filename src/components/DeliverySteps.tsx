@@ -1,7 +1,7 @@
 "use client";
 import { Banknote, Check, CreditCard, HandCoins, PackageCheck, Phone, Undo2 } from "lucide-react";
 import { useState } from "react";
-import { deliver, pay, pickup, returnToStore, seenCancel } from "@/app/courier/actions";
+import { deliver, pay, pickup, returnToStore, seenCancel } from "@/app/(app)/courier/actions";
 import { itemLabel, money } from "@/lib/format";
 import type { Delivery, DeliveryItem } from "@/lib/types";
 import { ActionForm } from "./ActionForm";

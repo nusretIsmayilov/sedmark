@@ -1,16 +1,18 @@
 import "server-only";
+import { publicDb } from "./supabase/public";
 import { db } from "./supabase/server";
 import type { Bundle } from "./types";
 
 const FIELDS = "id, store_id, name, description, price, status, image_path, bundle_items(sort, products(id, store_id, name, price, old_price, status, product_images(id, path, color, sort), product_variants(id, color, color_hex, size, stock, measurements)))";
 type Row = Omit<Bundle, "products"> & { bundle_items: { sort: number; products: Bundle["products"][number] | null }[] };
-type Filter = { id?: string; ids?: string[]; store?: string; q?: string; all?: boolean; limit?: number };
+type Filter = { id?: string; ids?: string[]; store?: string; q?: string; all?: boolean; live?: boolean; range?: [string, string]; limit?: number };
 
-/** Dəstlər. all: satıcının öz siyahısı (qaralama və arxiv də). Qalan hallarda yalnız müştərinin ala biləcəyi dəstlər. */
-export async function loadBundles({ id, ids, store, q, all, limit = 60 }: Filter): Promise<Bundle[]> {
+/** Dəstlər. live: saxlanılmış cavab yox, bazadakı an. all: satıcının öz siyahısı (qaralama və arxiv də). Qalan hallarda yalnız müştərinin ala biləcəyi dəstlər. */
+export async function loadBundles({ id, ids, store, q, all, live, range, limit = 60 }: Filter): Promise<Bundle[]> {
   if (ids && !ids.length) return [];
-  let query = (await db()).from("bundles").select(FIELDS).order("created_at", { ascending: false }).limit(limit);
+  let query = (all ? await db() : publicDb(live)).from("bundles").select(FIELDS).order("created_at", { ascending: false }).limit(limit);
   if (id) query = query.eq("id", id);
+  if (range) query = query.gte("id", range[0]).lte("id", range[1]);
   if (ids) query = query.in("id", ids);
   if (store) query = query.eq("store_id", store);
   if (q) query = query.ilike("name", `%${q.replace(/[\\%_]/g, "\\$&")}%`);
@@ -30,6 +32,6 @@ export function bundleProblem(b: Bundle): string | null {
   return null;
 }
 export async function bundlesWith(product: string) {
-  const { data } = await (await db()).from("bundle_items").select("bundle_id").eq("product_id", product).limit(8);
+  const { data } = await publicDb().from("bundle_items").select("bundle_id").eq("product_id", product).limit(8);
   return loadBundles({ ids: (data ?? []).map((x) => x.bundle_id as string) });
 }

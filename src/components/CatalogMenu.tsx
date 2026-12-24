@@ -2,6 +2,7 @@
 import { ChevronLeft, LayoutGrid } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { categoryHref } from "@/lib/links";
 import type { Category } from "@/lib/types";
 import { CategoryArt } from "./CategoryArt";
 
@@ -27,8 +28,8 @@ export function CatalogMenu({ categories }: { categories: Category[] }) {
       {current && <div className="catr">
         <h2><CategoryArt name={current.name} />{current.name}</h2>
         <ul>
-          <li><Link href={`/?cat=${current.id}`} onClick={close}><b>Hamısına bax</b></Link></li>
-          {categories.filter((c) => c.parent_id === current.id).map((c) => <li key={c.id}><Link href={`/?cat=${c.id}`} onClick={close}>{c.name}</Link></li>)}
+          <li><Link href={categoryHref(current, categories)} onClick={close}><b>Hamısına bax</b></Link></li>
+          {categories.filter((c) => c.parent_id === current.id).map((c) => <li key={c.id}><Link href={categoryHref(c, categories)} onClick={close}>{c.name}</Link></li>)}
         </ul>
       </div>}
       {sub ? <button className="catback" onClick={() => setSub(false)}><ChevronLeft />Bütün kateqoriyalar</button> : <b className="cattitle">Kateqoriyalar</b>}

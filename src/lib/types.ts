@@ -7,6 +7,8 @@ export type ProductStatus = "draft" | "active" | "archived";
 export type OrderStatus = "new" | "confirmed" | "on_the_way" | "delivered" | "returned" | "cancelled";
 export type ItemStatus = "pending" | "confirmed" | "unavailable";
 export type Store = { id: string; owner_id: string; name: string; spot: string; phone: string; commission_pct: number; status: StoreStatus; logo_path: string | null };
+/** staff: mağazada işləyən satıcı, sahib deyil. */
+export type MyStore = Store & { staff: boolean };
 export type StoreCard = { id: string; name: string; logo_path: string | null };
 export type Kind = "admin" | "courier" | "seller" | "customer";
 export type CancelBy = "customer" | "store" | "admin";

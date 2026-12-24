@@ -15,5 +15,5 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     supabase.from("categories").select("id, name, parent_id, size_type").order("sort"),
   ]);
   if (!p) notFound();
-  return <section className="wrap page narrow"><h1>Məhsulu dəyiş</h1><ProductEditor storeId={store.id} categories={(cats ?? []) as Category[]} product={p as Product} /></section>;
+  return <section className="wrap page narrow"><h1>Məhsulu dəyiş</h1><ProductEditor storeId={store.id} categories={(cats ?? []) as Category[]} product={p as Product} fixedPrice={store.staff} /></section>;
 }

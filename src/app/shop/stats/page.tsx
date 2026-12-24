@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { CancelTable, percent, PeriodSums, PeriodTabs, ProductTable, SalesChart, Tiles, toPeriod } from "@/components/Stats";
-import { getMyStore, requireSeller } from "@/lib/auth";
+import { requireOwner } from "@/lib/auth";
 import { money } from "@/lib/format";
 import { db } from "@/lib/supabase/server";
 import type { StoreStats } from "@/lib/types";
@@ -9,8 +8,7 @@ import type { StoreStats } from "@/lib/types";
 export const metadata: Metadata = { title: "Mağaza statistikası" };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
-  const store = await getMyStore((await requireSeller("/shop/stats")).id);
-  if (!store) redirect("/shop");
+  const store = await requireOwner("/shop/stats");
   const period = toPeriod((await searchParams).p);
   const { data, error } = await (await db()).rpc("store_stats", { p_store: store.id, p_period: period });
   if (error) throw new Error(error.message);

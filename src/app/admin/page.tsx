@@ -3,9 +3,10 @@ import { ActionForm } from "@/components/ActionForm";
 import { AdminNav } from "@/components/AdminNav";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { DeliverySteps } from "@/components/DeliverySteps";
+import { History } from "@/components/History";
 import { Thumb } from "@/components/OrderCard";
 import { requireAdmin } from "@/lib/auth";
-import { CANCEL_BY, dateTime, itemLabel, itemState, money, ORDER_STATUS, PAYMENT } from "@/lib/format";
+import { dateTime, itemLabel, itemState, money, PAYMENT } from "@/lib/format";
 import { REASONS } from "@/lib/reason";
 import { db } from "@/lib/supabase/server";
 import type { CancelBy, Delivery, OrderItem, OrderStatus } from "@/lib/types";
@@ -64,7 +65,7 @@ export default async function Page() {
             {x.status !== "new" && <details><summary>Kuryerin addımını özün et</summary><DeliverySteps o={toDelivery(x)} /></details>}
           </div>);
       })}</div>)}
-      {done.length > 0 && <><h2>Tarixçə</h2>{done.map((x) => <div className="ln" key={x.id}><span>{x.number}, {x.customer_name}{x.courier_id && <span className="mut">, {name(x.courier_id)}</span>}</span><span className="mut">{ORDER_STATUS[x.status]}{x.cancel_by && ` (${CANCEL_BY[x.cancel_by]}: ${x.cancel_reason})`}{x.paid_at && `, ${money(x.paid_amount ?? 0)}${x.paid_method ? ` ${PAYMENT[x.paid_method]}` : ""}`}</span></div>)}</>}
+      {done.length > 0 && <><h2>Tarixçə</h2><History list={done.map((x) => ({ ...x, customer: x.customer_name, courier: x.courier_id && name(x.courier_id), amount: x.paid_amount ?? x.total }))} /></>}
     </section>
   );
 }

@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { HOME, kindOf } from "@/lib/auth";
+import { HOME, kindOf, PROFILE } from "@/lib/auth";
 import { errorText } from "@/lib/format";
 import { normalizePhone, phoneEmail } from "@/lib/phone";
 import { serviceDb } from "@/lib/supabase/admin";
@@ -17,7 +17,7 @@ async function enter(email: string, password: string, next: string): Promise<Sta
   const supabase = await db();
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: errorText(error.message) };
-  const { data: p } = await supabase.from("profiles").select("role, is_seller").eq("id", data.user.id).single();
+  const { data: p } = await supabase.from("profiles").select(PROFILE).eq("id", data.user.id).single();
   redirect(next === "/" ? HOME[kindOf(p)] : next);
 }
 

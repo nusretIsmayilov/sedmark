@@ -41,10 +41,12 @@ export async function saveProduct(input: ProductInput): Promise<{ error: string 
   if (input.images.length > 10 || input.images.some((i) => !i.path.startsWith(`${store.id}/`))) return { error: "Şəkillər düzgün deyil (ən çoxu 10)." };
 
   const supabase = await db();
-  const fields = { name, description: input.description.trim().slice(0, 2000), category_id: input.category_id, price: input.price, old_price: input.old_price };
+  const info = { name, description: input.description.trim().slice(0, 2000), category_id: input.category_id };
+  // Satıcı mövcud malın qiymətini dəyişə bilməz (bazada da yoxlanır)
+  const fields = { ...info, price: input.price, old_price: input.old_price };
   let id = input.id;
   if (id) {
-    const { data, error } = await supabase.from("products").update(fields).eq("id", id).eq("store_id", store.id).select("id");
+    const { data, error } = await supabase.from("products").update(store.staff ? info : fields).eq("id", id).eq("store_id", store.id).select("id");
     if (error) return { error: errorText(error.message) };
     if (!data.length) return { error: "Məhsul tapılmadı." };
   } else {
@@ -136,6 +138,7 @@ export async function setProductStatus(id: string, status: ProductStatus, _: Sta
 }
 export async function saveStore(_: State, f: FormData): Promise<State> {
   const store = await getMyStore((await requireSeller("/profile")).id);
+  if (store?.staff) return { error: errorText("OWNER_ONLY") };
   if (!store) return { error: "Əvvəlcə mağaza aç." };
   const name = text(f, "name", 80), spot = text(f, "spot", 80), phone = text(f, "phone", 30), logo_path = text(f, "logo_path") || null;
   if (name.length < 2 || !spot || phone.replace(/\D/g, "").length < 9) return { error: "Ad, yer və telefonu tam yaz." };

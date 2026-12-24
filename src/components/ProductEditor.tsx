@@ -26,7 +26,7 @@ function group(p?: Product): Color[] {
   return out.length ? out : [{ key: "first", name: "", hex: "#1d1d1d", rows: [] }];
 }
 
-export function ProductEditor({ storeId, categories, product }: { storeId: string; categories: Category[]; product?: Product }) {
+export function ProductEditor({ storeId, categories, product, fixedPrice }: { fixedPrice?: boolean; storeId: string; categories: Category[]; product?: Product }) {
   const router = useRouter();
   const [f, setF] = useState({ name: product?.name ?? "", description: product?.description ?? "", category: String(product?.category_id ?? ""), price: String(product?.price ?? ""), old: String(product?.old_price ?? ""), status: (product?.status ?? "active") as ProductStatus });
   const [colors, setColors] = useState(() => group(product));
@@ -110,7 +110,8 @@ export function ProductEditor({ storeId, categories, product }: { storeId: strin
           <label className="shot add cam"><Camera /><span>Kamera</span><input type="file" accept="image/*" capture="environment" disabled={!!busy} onChange={(e) => { const t = e.target; upload(t.files).finally(() => { t.value = ""; }); }} /></label></>}
         </div>
       </fieldset>
-      <div className="two"><label>Qiymət, ₼<input value={f.price} onChange={set("price")} inputMode="decimal" required /></label><label>Köhnə qiymət (istəyə görə)<input value={f.old} onChange={set("old")} inputMode="decimal" /></label></div>
+      <div className="two"><label>Qiymət, ₼<input value={f.price} onChange={set("price")} inputMode="decimal" required disabled={fixedPrice} /></label><label>Köhnə qiymət (istəyə görə)<input value={f.old} onChange={set("old")} inputMode="decimal" disabled={fixedPrice} /></label></div>
+      {fixedPrice && <p className="mut">Qiyməti yalnız mağaza sahibi dəyişə bilər.</p>}
       <label>Təsvir (istəyə görə)<textarea value={f.description} onChange={set("description")} rows={3} maxLength={2000} placeholder="Material, ölçü, istehsalçı ölkə, qulluq" /></label>
       <label>Vəziyyət<select value={f.status} onChange={set("status")}>{Object.entries(PRODUCT_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
       {error && <p className="err" role="alert">{error}</p>}

@@ -14,11 +14,11 @@ const ITEMS: Record<Kind, Item[]> = {
   admin: [["/admin", "Sifarişlər", <ClipboardList key="i" />], ["/admin/stores", "Mağazalar", <Store key="i" />], ["/admin/couriers", "Kuryerlər", <Bike key="i" />], ["/admin/stats", "Statistika", <ChartColumn key="i" />], ["/profile", "Profil", <User key="i" />]],
 };
 /** Telefonda alt menyu, kompüterdə başlıqdakı menyu. Hər istifadəçi tipi yalnız öz bölmələrini görür. */
-export function KindNav({ kind, place }: { kind: Kind; place: "top" | "bottom" }) {
+export function KindNav({ kind, staff, place }: { kind: Kind; staff?: boolean; place: "top" | "bottom" }) {
   const path = usePathname();
   return (
     <nav className={place === "top" ? "topnav" : "botnav"} aria-label={place === "top" ? "Bölmələr" : "Alt menyu"}>
-      {ITEMS[kind].map(([href, label, icon]) => href === "#catalog"
+      {ITEMS[kind].filter(([href]) => !(staff && href === "/shop/stats")).map(([href, label, icon]) => href === "#catalog"
         ? <button key={href} onClick={openCatalog}>{icon}<span>{label}</span></button>
         : <Link key={href} href={href} aria-current={path === href ? "page" : undefined}>{icon}{href === "/cart" && <CartCount />}<span>{label}</span></Link>)}
     </nav>

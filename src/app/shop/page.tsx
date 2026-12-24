@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
+import { Invites } from "@/components/Invites";
 import { Avatar } from "@/components/Avatar";
 import { getMyStore, requireSeller } from "@/lib/auth";
 import { imageUrl, money, PRODUCT_STATUS, STORE_STATUS } from "@/lib/format";
@@ -16,7 +17,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
   const user = await requireSeller("/shop"), store = await getMyStore(user.id);
   if (!store) return (
     <section className="wrap page narrow">
-      <h1>Mağazanı aç</h1><p className="mut">Admin təsdiqləyəndən sonra malların saytda görünəcək. Məhsulları indidən əlavə edə bilərsən.</p>
+      <Invites /><h1>Mağazanı aç</h1><p className="mut">Admin təsdiqləyəndən sonra malların saytda görünəcək. Məhsulları indidən əlavə edə bilərsən.</p>
       <ActionForm action={openStore} submit="Mağaza aç" className="form box">
         <label>Mağazanın adı<input name="name" minLength={2} maxLength={80} required /></label>
         <label>Sədərəkdə yeri<input name="spot" placeholder="A blok, 14" maxLength={80} required /></label>
@@ -30,7 +31,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
   const tab = v && v in PRODUCT_STATUS ? (v as ProductStatus) : null, list = tab ? all.filter((p) => p.status === tab) : all;
   return (
     <section className="wrap page">
-      <div className="ah"><div className="who"><Avatar name={store.name} path={store.logo_path} size={56} /><div><h1>{store.name}</h1><p className="mut">{store.spot}. Komissiya {store.commission_pct}%. <b className={`tagst ${store.status}`}>{STORE_STATUS[store.status]}</b></p></div></div><Link className="btn yel" href="/shop/products/new"><Plus />Məhsul əlavə et</Link></div>
+      <div className="ah"><div className="who"><Avatar name={store.name} path={store.logo_path} size={56} /><div><h1>{store.name}</h1><p className="mut">{store.spot}. {!store.staff && `Komissiya ${store.commission_pct}%. `}<b className={`tagst ${store.status}`}>{STORE_STATUS[store.status]}</b></p></div></div><Link className="btn yel" href="/shop/products/new"><Plus />Məhsul əlavə et</Link></div>
       {store.status === "pending" && <p className="note">Mağazan hələ təsdiqlənməyib. Məhsul əlavə edə bilərsən, amma müştərilər onları təsdiqdən sonra görəcək.</p>}
       {store.status === "suspended" && <p className="note">Mağazan dayandırılıb, məhsulların saytda görünmür. Sedmark ilə əlaqə saxla.</p>}
       <nav className="tabs" aria-label="Vəziyyət"><Link className="chip" aria-current={!tab} href="/shop">Hamısı {all.length}</Link>{(Object.keys(PRODUCT_STATUS) as ProductStatus[]).map((k) => <Link key={k} className="chip" aria-current={tab === k} href={`/shop?v=${k}`}><i className={`dot ${k}`} />{PRODUCT_STATUS[k]} {all.filter((p) => p.status === k).length}</Link>)}</nav>

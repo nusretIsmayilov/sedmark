@@ -33,7 +33,7 @@ export function OrderCard({ o, phone = "", open }: { o: TrackedOrder; phone?: st
         <li key={s.title} className={s.bad ? "bad" : now === -1 || i < now ? "on" : i === now ? "on now" : ""}><span className="tli">{s.icon}</span><div><b>{s.title}</b>{(now === -1 || i <= now) && <><p>{s.text}</p>{s.time && <time>{dateTime(s.time)}</time>}</>}</div></li>))}</ol>
       {o.status === "on_the_way" && o.courier?.phone && <a className="btn yel wide" href={`tel:${o.courier.phone}`}><Phone />Kuryerə zəng et: {o.courier.full_name}</a>}
       <div className="olist">{o.items.map((i) => (
-        <div className="oi" key={i.id}><Thumb path={i.image_path} size={64} /><span><b>{itemLabel(i)}</b><small className="mut">{i.qty} ədəd × {money(i.unit_price)}</small>
+        <div className="oi" key={i.id}><Thumb path={i.image_path} size={64} /><span><b>{itemLabel(i)}</b><small className="mut">{i.qty} ədəd × {money(i.unit_price)}</small>{i.bundle_name && <small className="mut">Dəst: {i.bundle_name}</small>}
           {i.status === "unavailable" && <small className="err">Mağaza ləğv etdi: {i.cancel_reason}</small>}{i.outcome === "returned" && <small className="mut">Qapıda qaytarıldı</small>}</span>
           <b className={i.status === "unavailable" || i.outcome === "returned" ? "nw off" : "nw"}>{money(i.unit_price * i.qty)}</b></div>))}</div>
       <div className="ln"><span>Çatdırılma</span><span>{money(o.delivery_fee)}</span></div>

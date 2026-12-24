@@ -4,13 +4,15 @@ import { getUser } from "@/lib/auth";
 import { errorText } from "@/lib/format";
 import { serviceDb } from "@/lib/supabase/admin";
 import { db } from "@/lib/supabase/server";
-import type { CartLine, State } from "@/lib/types";
+import type { CartItem } from "@/lib/cart";
+import { loadBundles } from "@/lib/bundles";
+import type { CartLine, CartSet, State } from "@/lib/types";
 
 const UUID = /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
 /** Səbətdəki malların bazadakı cari qiyməti və stoku. */
 export async function getCartLines(ids: string[]): Promise<CartLine[]> {
-  const valid = Array.isArray(ids) ? ids.filter((i) => UUID.test(i)).slice(0, 50) : [];
+  const valid = Array.isArray(ids) ? ids.filter((i) => UUID.test(i)).slice(0, 150) : [];
   if (!valid.length) return [];
   const { data, error } = await (await db()).from("product_variants")
     .select("id, color, size, stock, products!inner(id, name, price, status, product_images(path, color, sort))").in("id", valid).eq("products.status", "active");
@@ -22,14 +24,21 @@ export async function getCartLines(ids: string[]): Promise<CartLine[]> {
   }));
 }
 
+/** Səbətdəki dəstlərin cari qiyməti. Satışdan çıxan dəst siyahıda olmur. */
+export async function getCartSets(ids: string[]): Promise<CartSet[]> {
+  const list = await loadBundles({ ids: (Array.isArray(ids) ? ids : []).filter((i) => UUID.test(i)).slice(0, 50) });
+  return list.map((b) => ({ id: b.id, name: b.name, price: b.price, image: b.image_path, products: b.products.map((p) => p.id) }));
+}
+const validItem = (i: CartItem) => !!i && Number.isInteger(i.qty) && i.qty >= 1 && i.qty <= 20 && ("bundle_id" in i
+  ? UUID.test(i.bundle_id) && Array.isArray(i.variants) && i.variants.length >= 2 && i.variants.length <= 5 && i.variants.every((v) => UUID.test(v)) : UUID.test(i.variant_id));
+
 export async function placeOrder(_: State, f: FormData): Promise<State> {
   const text = (k: string, max: number) => String(f.get(k) ?? "").trim().slice(0, max);
   const coord = (k: string) => { const v = parseFloat(String(f.get(k) ?? "")); return Number.isFinite(v) ? v : null; };
   const key = text("key", 36), phone = text("phone", 30);
-  let items: { variant_id: string; qty: number }[];
+  let items: CartItem[];
   try { items = JSON.parse(String(f.get("items"))); } catch { return { error: "Səbət oxunmadı." }; }
-  if (!UUID.test(key) || !Array.isArray(items) || items.length > 50 ||
-    !items.every((i) => UUID.test(i?.variant_id) && Number.isInteger(i.qty) && i.qty >= 1 && i.qty <= 20)) return { error: "Səbət boşdur və ya səhvdir." };
+  if (!UUID.test(key) || !Array.isArray(items) || items.length > 50 || !items.every(validItem)) return { error: "Səbət boşdur və ya səhvdir." };
   const service = serviceDb();
   // Saxta sifarişlərin stoku bağlamaması üçün sadə limit
   const { count } = await service.from("orders").select("id", { count: "exact", head: true })
@@ -39,7 +48,7 @@ export async function placeOrder(_: State, f: FormData): Promise<State> {
   const { data, error } = await service.rpc("place_order", {
     p_key: key, p_customer: user?.id ?? null, p_name: text("name", 100), p_phone: phone, p_address: text("address", 300),
     p_zone: Number(f.get("zone")), p_payment: f.get("payment") === "card" ? "card" : "cash", p_note: text("note", 300),
-    p_items: items.map(({ variant_id, qty }) => ({ variant_id, qty })), p_lat: coord("lat"), p_lng: coord("lng"),
+    p_items: items.map((i) => ("bundle_id" in i ? { bundle_id: i.bundle_id, variants: i.variants, qty: i.qty } : { variant_id: i.variant_id, qty: i.qty })), p_lat: coord("lat"), p_lng: coord("lng"),
   });
   if (error) return { error: errorText(error.message) };
   const order = (Array.isArray(data) ? data[0] : data) as { id: string; number: string };

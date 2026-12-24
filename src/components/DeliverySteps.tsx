@@ -25,11 +25,15 @@ export function DeliverySteps({ o }: { o: Delivery }) {
   if (o.status === "confirmed") return <>{byStore(o.items).map(({ id, s, items }) => (
     <StoreBox key={id} s={s} items={items}>{items.every((i) => i.picked) ? <p className="okmsg"><Check />Götürüldü</p> : <ActionForm className="stepf" icon={<PackageCheck />} action={pickup.bind(null, o.id, id)} submit="Malı təhvil aldım" />}</StoreBox>))}</>;
   if (o.status === "on_the_way") {
-    const kept = o.items.filter((i) => !back.includes(i.id)), due = kept.reduce((a, i) => a + i.unit_price * i.qty, 0) + o.delivery_fee;
+    // Dəstdən bir mal qaytarılsa, qalanları adi qiymətə keçir (baza da belə hesablayır)
+    const broken = new Set(o.items.filter((i) => back.includes(i.id) && i.bundle_group).map((i) => i.bundle_group));
+    const priceOf = (i: DeliveryItem) => (broken.has(i.bundle_group) && i.list_price !== null ? i.list_price : i.unit_price);
+    const kept = o.items.filter((i) => !back.includes(i.id)), due = kept.reduce((a, i) => a + priceOf(i) * i.qty, 0) + o.delivery_fee;
     return <><p className="mut">Müştərinin götürmədiyi malın işarəsini sil.</p>
       <ActionForm className="stepf" icon={<HandCoins />} action={deliver.bind(null, o.id)} submit={kept.length ? "Müştəriyə təhvil verdim" : "Müştəri hamısını qaytardı"}
         confirm={{ title: kept.length ? `${kept.length} mal təhvil verildi?` : "Bütün mallar qaytarıldı?", text: `Müştəridən alınacaq: ${money(due)}. Bu addım geri qaytarılmır.`, yes: "Bəli" }}>
-        {o.items.map((i) => <label className="keep" key={i.id}><input type="checkbox" name="kept" value={i.id} checked={!back.includes(i.id)} onChange={(e) => setBack(e.target.checked ? back.filter((x) => x !== i.id) : [...back, i.id])} /><Thumb path={i.image_path} size={44} /><span>{itemLabel(i)} × {i.qty}</span><span className="nw">{money(i.unit_price * i.qty)}</span></label>)}
+        {o.items.map((i) => <label className="keep" key={i.id}><input type="checkbox" name="kept" value={i.id} checked={!back.includes(i.id)} onChange={(e) => setBack(e.target.checked ? back.filter((x) => x !== i.id) : [...back, i.id])} /><Thumb path={i.image_path} size={44} /><span>{itemLabel(i)} × {i.qty}{i.bundle_name && <small className="mut db">Dəst: {i.bundle_name}</small>}</span><span className="nw">{money(priceOf(i) * i.qty)}</span></label>)}
+        {kept.some((i) => broken.has(i.bundle_group)) && <p className="note">Dəst pozuldu, qalan mallar adi qiymətə keçdi. Bunu müştəriyə de.</p>}
         <p className="due">Alınacaq: {money(due)}</p>
       </ActionForm></>;
   }

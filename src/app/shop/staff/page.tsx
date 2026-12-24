@@ -27,7 +27,7 @@ export default async function Page() {
             <ActionForm className="inl" ghost danger action={removeStaff.bind(null, store.id, r.user_id)} submit={r.accepted ? "Çıxar" : "Dəvəti sil"} confirm={{ title: r.accepted ? "Satıcını çıxarırsan?" : "Dəvət silinsin?", text: r.accepted ? `${name} mağazanı daha görməyəcək.` : name, yes: r.accepted ? "Çıxar" : "Sil", danger: true }} /></div></div>); })}
       <h2>Kim nə edə bilər</h2>
       <div className="scroll fit"><table className="perm"><thead><tr><th /><th>Sahib</th><th>Satıcı</th></tr></thead><tbody>
-        {([["Sifarişi təsdiqləmək, ləğv etmək", 1], ["Mal əlavə etmək, stok, şəkil", 1], ["Malı arxivə atmaq", 1], ["Mövcud malın qiymətini dəyişmək", 0], ["Statistika və ödənişlər", 0], ["Mağazanın adı, yeri, şəkli", 0], ["Satıcı dəvət etmək", 0]] as const).map(([t, y]) => (
+        {([["Sifarişi təsdiqləmək, ləğv etmək", 1], ["Mal əlavə etmək, stok, şəkil", 1], ["Malı arxivə atmaq", 1], ["Mövcud malın qiymətini dəyişmək", 0], ["Dəst yaratmaq", 0], ["Statistika və ödənişlər", 0], ["Mağazanın adı, yeri, şəkli", 0], ["Satıcı dəvət etmək", 0]] as const).map(([t, y]) => (
           <tr key={t}><td>{t}</td><td><Check aria-label="Bəli" /></td><td>{y ? <Check aria-label="Bəli" /> : <X aria-label="Xeyr" />}</td></tr>))}
       </tbody></table></div>
     </section>

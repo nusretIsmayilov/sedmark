@@ -10,6 +10,8 @@ import type { Kind, MyStore, Store } from "./types";
 export const HOME: Record<Kind, string> = { admin: "/admin", courier: "/courier", seller: "/shop", customer: "/" };
 /** Admin sayta müştəri kimi baxanda qoyulan cookie. */
 export const VIEW = "view_as_customer";
+/** Adminin tünd rejimi (yalnız admin görünüşündə). */
+export const THEME = "theme";
 export const PROFILE = "full_name, phone, role, is_seller, store_staff(accepted_at)";
 type Role = { role: string; is_seller: boolean; store_staff: { accepted_at: string | null }[] };
 const isStaff = (p: Role | null) => !!p?.store_staff.some((s) => s.accepted_at);
@@ -34,6 +36,7 @@ export async function requireUser(next: string) {
   if (!user) redirect(`/login?next=${encodeURIComponent(next)}`);
   return user;
 }
+export const isDark = cache(async () => { const u = await getUser(); return u?.kind === "admin" && !u.asCustomer && (await cookies()).get(THEME)?.value === "dark"; });
 /** Yalnız bu tiplər; başqası öz ana səhifəsinə qayıdır. */
 export async function requireKind(next: string, ...kinds: Kind[]) {
   const user = await requireUser(next);

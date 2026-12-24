@@ -25,6 +25,6 @@ export function History({ list }: { list: Past[] }) {
           <ChevronDown className="chev" />
         </summary>
         {x.cancel_by && <p className="err">{CANCEL_BY[x.cancel_by]}: {x.cancel_reason}</p>}
-        {x.items.map((i) => <div className="oi" key={i.id}><Thumb path={i.image_path} /><span><b>{itemLabel(i)} × {i.qty}</b><small className="mut">{i.stores.name}. {itemState(i)}</small></span><span className="nw">{money(i.unit_price * i.qty)}</span></div>)}
+        {x.items.map((i) => <div className="oi" key={i.id}><Thumb path={i.image_path} /><span><b>{itemLabel(i)} × {i.qty}</b><small className="mut">{i.stores.name}. {itemState(i)}</small>{i.bundle_name && <small className="mut">Dəst: {i.bundle_name}</small>}</span><span className="nw">{money(i.unit_price * i.qty)}</span></div>)}
       </details>))}</div></div>));
 }

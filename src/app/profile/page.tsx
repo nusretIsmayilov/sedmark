@@ -1,4 +1,4 @@
-import { ChevronRight, Eye, LogOut } from "lucide-react";
+import { ChevronRight, Eye, LogOut, Moon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { signOut } from "@/app/auth/actions";
@@ -6,9 +6,10 @@ import { ActionForm } from "@/components/ActionForm";
 import { Avatar } from "@/components/Avatar";
 import { Invites } from "@/components/Invites";
 import { StoreForm } from "@/components/StoreForm";
-import { getMyStore, HOME, requireUser } from "@/lib/auth";
+import { CONTACT } from "@/lib/contact";
+import { getMyStore, HOME, isDark, requireUser } from "@/lib/auth";
 import type { Kind } from "@/lib/types";
-import { viewAsCustomer } from "@/app/admin/view";
+import { toggleTheme, viewAsCustomer } from "@/app/admin/view";
 import { removeStaff } from "@/app/shop/staff/actions";
 import { saveProfile } from "./actions";
 
@@ -26,6 +27,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ y
       <div className="who big"><Avatar name={(store?.staff ? null : store?.name) ?? user.full_name ?? "S"} path={store?.staff ? null : store?.logo_path} size={72} /><div><h1>{user.full_name ?? "Profil"}</h1><p className="mut">{store && user.kind === "seller" ? store.staff ? `Satıcı, ${store.name}` : "Mağaza sahibi" : KIND[user.kind]}{user.email && `, ${user.email}`}</p></div></div>
       {(user.kind === "customer" || (user.kind === "seller" && !store)) && <Invites />}
       <nav className="plinks" aria-label="Bölmələr">{links.map(([h, t]) => <Link key={h} href={h}>{t}<ChevronRight /></Link>)}</nav>
+      {user.kind === "admin" && !user.asCustomer && <form action={toggleTheme} className="plinks"><button className="swrow" role="switch" aria-checked={await isDark()}><Moon />Tünd rejim<i /></button></form>}
       {user.kind === "admin" && !user.asCustomer && <ActionForm className="inl" ghost icon={<Eye />} action={viewAsCustomer.bind(null, true)} submit="Sayta müştəri kimi bax" />}
       {store && !store.staff && <StoreForm store={store} />}
       <ActionForm key={`${user.full_name}${user.phone}`} action={saveProfile} submit="Yadda saxla" className="form box">
@@ -34,6 +36,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ y
         <label>Əlaqə nömrəsi<input name="phone" type="tel" defaultValue={user.phone ?? ""} autoComplete="tel" required /></label>
       </ActionForm>
       {store?.staff && <ActionForm className="inl" ghost action={removeStaff.bind(null, store.id, user.id)} submit="Mağazadan ayrıl" confirm={{ title: "Mağazadan ayrılırsan?", text: `${store.name} mağazasını daha görməyəcəksən.`, yes: "Ayrıl", danger: true }} />}
+      {(user.kind === "seller" || user.kind === "courier") && <p className="mut contact">Sedmark ilə əlaqə: <a href={`tel:${CONTACT.tel}`}>{CONTACT.phone}</a><a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a></p>}
       <ActionForm action={signOut} submit="Hesabdan çıx" ghost danger icon={<LogOut />} className="inl" confirm={{ title: "Hesabdan çıxırsan?", text: "Yenidən daxil olmaq üçün nömrən və parolun lazım olacaq.", yes: "Çıx", danger: true }} />
     </section>
   );

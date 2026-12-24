@@ -4,7 +4,7 @@ import { getUser } from "./auth";
 import { serviceDb } from "./supabase/admin";
 import type { TrackedOrder } from "./types";
 
-const FIELDS = "id, number, status, subtotal, delivery_fee, total, payment, created_at, address, paid_at, cancel_by, cancel_reason, assigned_at, phone, customer_id, courier:profiles!orders_courier_id_fkey(full_name, phone), history:order_status_history(status, created_at), items:order_items(id, product_name, color, size, unit_price, qty, status, outcome, image_path, cancel_by, cancel_reason)";
+const FIELDS = "id, number, status, subtotal, delivery_fee, total, payment, created_at, address, paid_at, cancel_by, cancel_reason, assigned_at, phone, customer_id, courier:profiles!orders_courier_id_fkey(full_name, phone), history:order_status_history(status, created_at), items:order_items(id, product_name, color, size, unit_price, qty, status, outcome, image_path, cancel_by, cancel_reason, bundle_name)";
 type Row = TrackedOrder & { phone: string; customer_id: string | null };
 const digits = (s: string) => s.replace(/\D/g, "").slice(-9);
 const UUID = /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i;

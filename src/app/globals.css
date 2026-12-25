@@ -5,7 +5,7 @@
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 /* Pəncərə açıqdırsa, arxadakı səhifə tərpənməsin */
-html:has(dialog[open]){overflow:hidden;scrollbar-gutter:stable}dialog{overscroll-behavior:contain}
+html:has(dialog[open]){overflow:hidden;scrollbar-gutter:stable}html:has(.lbox[open]){scrollbar-gutter:auto}dialog{overscroll-behavior:contain}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Archivo Variable",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-weight:650;letter-spacing:-.025em;line-height:1.12;margin:0;text-wrap:balance}
 h1{font-size:clamp(28px,3.6vw,40px)}h2{font-size:24px;margin:30px 0 12px}h3{font-size:19px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -107,6 +107,12 @@ dialog{color:var(--ink)}dialog::backdrop{background:#20201c80}.x{width:44px;heig
 .bars span{display:none;position:absolute;bottom:100%;z-index:2;background:var(--ink);color:var(--on);padding:6px 10px;border-radius:8px;font-size:13px;white-space:nowrap;pointer-events:none}.bars>div:hover span,.bars>div:focus span{display:block}.bars>div.l span{left:0}.bars>div.r span{right:0}
 .axis{display:flex;gap:2px;font-size:13px;color:var(--mut)}.axis span{flex:1;text-align:center;white-space:nowrap;overflow:visible;width:0}.cmax{position:absolute;top:-24px;left:0;font-size:13px;color:var(--mut)}
 .about{max-width:760px;margin-top:36px;color:var(--mut);font-size:15px}.icos .last{order:9}
+/* kateqoriyalar açılan siyahı */
+.catfold{margin:0 0 12px}.catfold>summary{display:flex;align-items:center;gap:12px;min-height:54px;padding:0 18px;border:1px solid var(--line);border-radius:var(--r);background:var(--sf);font-weight:650;font-size:17px;list-style:none;cursor:pointer}.catfold>summary::-webkit-details-marker{display:none}.catfold>summary:hover{border-color:var(--ink)}.catfold .chev{margin-left:auto}.catfold[open] .chev{transform:rotate(180deg)}.catfold .tiles{margin-top:10px}
+/* tam ekran şəkil */
+.shotb{position:relative;display:block;width:100%;height:100%;padding:0;border:0;background:var(--pan);cursor:zoom-in;overflow:hidden}.shotb.small{width:auto;height:auto;flex:none;border-radius:12px}.shotb>i{position:absolute;right:10px;bottom:10px;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#ffffffe6;color:#20201c}.shotb>i svg.lucide{width:17px;height:17px}
+.lbox{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#141412;color:#fff;overflow:hidden}.lstrip{display:flex;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}.lstrip.big{overflow:hidden}.lshot{flex:0 0 100%;height:100%;scroll-snap-align:start;overflow:hidden;cursor:zoom-in;scrollbar-width:none}.lshot img{display:block;width:100%;height:100%;object-fit:contain}.lshot.on{overflow:auto;overscroll-behavior:contain;cursor:zoom-out}.lshot.on img{width:240%;height:240%;max-width:none}
+.lcap{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;gap:16px;margin:0;padding:34px 20px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(#14141200,#141412d9);pointer-events:none}.lx,.lnav{position:absolute;display:grid;place-items:center;width:48px;height:48px;border:0;border-radius:50%;background:#ffffffe6;color:#20201c}.lx{right:14px;top:calc(14px + env(safe-area-inset-top))}.lnav{top:calc(50% - 24px)}.prev{left:14px}.next{right:14px}@media(hover:none){.lnav{display:none}}
 /* dəst */
 .coll{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;gap:3px;background:var(--sf)}.coll>span{position:relative;overflow:hidden;background:var(--pan)}.coll.n1{grid-template-columns:1fr}.coll.n3>:first-child{grid-row:span 2}.th{position:relative}.setpic{position:relative}.gal .setpic .coll img{object-fit:cover}.gal>.setpic:hover img{transform:none!important}.ci+.hintb{margin-top:16px}
 .settag{font-size:12px;font-weight:700;background:var(--soft);border-radius:99px;padding:2px 9px;margin-left:8px;white-space:nowrap}.setit{display:grid;gap:14px;padding:16px;border:1px solid var(--line);border-radius:var(--r);background:var(--sf)}.setit .who{gap:12px}.setit .who a{display:grid;text-decoration:none}

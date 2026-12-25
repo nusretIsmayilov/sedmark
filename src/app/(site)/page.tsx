@@ -1,4 +1,4 @@
-import { BadgeCheck, HandCoins, Search, Shirt } from "lucide-react";
+import { BadgeCheck, ChevronDown, HandCoins, LayoutGrid, Search, Shirt } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CategoryArt, Stall } from "@/components/CategoryArt";
@@ -28,7 +28,7 @@ export default async function Home() {
           <p className="quick"><Link href="/endirim">Endirimdə olanlar</Link><Link href="/axtar?max=30" rel="nofollow">30 ₼-dək</Link></p></div>
         <Stall />
       </section>
-      <nav className="tiles" aria-label="Kateqoriyalar">{cats.filter((c) => c.parent_id === null).map((c) => <Link key={c.id} href={categoryHref(c, cats)}><CategoryArt name={c.name} /><span>{c.name}</span></Link>)}</nav>
+      <details className="catfold"><summary><LayoutGrid /><span>Kateqoriyalara bax</span><ChevronDown className="chev" /></summary><nav className="tiles" aria-label="Kateqoriyalar">{cats.filter((c) => c.parent_id === null).map((c) => <Link key={c.id} href={categoryHref(c, cats)}><CategoryArt name={c.name} /><span>{c.name}</span></Link>)}</nav></details>
       {top.length > 0 && <><div className="sech"><h2>Dəstlər</h2><Link className="btn ghost" href="/destler">Hamısı</Link></div><Sets list={top} stores={setStores} /></>}
       <div className="sech"><h2>Yeni əlavə olunanlar</h2><FilterBar /></div>
       <Grid products={products} stores={stores} />

@@ -12,15 +12,18 @@ const STEPS = ["Götür", "Təhvil ver", "Ödəniş al"];
 
 function Card({ x }: { x: Delivery }) {
   const step = x.status === "confirmed" ? 0 : x.status === "on_the_way" ? 1 : x.paid ? 3 : 2, off = x.status === "cancelled";
-  const wa = x.phone.replace(/\D/g, "").replace(/^0/, "994"), map = x.lat !== null && x.lng !== null
-    ? `https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${x.zone}, ${x.address}`)}`;
+  const wa = x.phone.replace(/\D/g, "").replace(/^0/, "994"), exact = x.lat !== null && x.lng !== null, place = encodeURIComponent(`${x.zone}, ${x.address}`);
+  // Nöqtə varsa, Waze yolu dərhal başladır. Yalnız yazılı ünvandırsa, axtarış açır ki, kuryer düzgün yeri seçsin.
+  const waze = exact ? `https://waze.com/ul?ll=${x.lat},${x.lng}&navigate=yes` : `https://waze.com/ul?q=${place}`;
+  const google = exact ? `https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lng}` : `https://www.google.com/maps/search/?api=1&query=${place}`;
   return (
     <article className={off ? "dcard off" : "dcard"}>
       {off && <div className="offbar" role="alert"><b>LƏĞV EDİLDİ</b><span>{x.cancel_by && CANCEL_BY[x.cancel_by]}: {x.cancel_reason}</span></div>}
       <div className="ln"><h2>{x.number}</h2><b className="numtag">{x.zone}</b></div>
       {!off && <ol className="prog">{STEPS.map((s, i) => <li key={s} className={i < step ? "on" : i === step ? "now" : ""}><span>{i < step ? <Check /> : i + 1}</span>{s}</li>)}</ol>}
       {!off && <div className="cust"><b>{x.customer_name}</b><span className="iline"><MapPin />{x.address}</span>{x.note && <span className="qeyd">Qeyd: {x.note}</span>}<span className="iline"><Wallet />{money(x.total)}, {PAYMENT[x.payment]}</span>
-        <div className="calls"><a href={`tel:${x.phone}`}><Phone />Zəng</a><a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer"><MessageCircle />WhatsApp</a><a href={map} target="_blank" rel="noreferrer"><Navigation />Yol</a></div></div>}
+        <div className="calls"><a href={`tel:${x.phone}`}><Phone />Zəng</a><a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer"><MessageCircle />WhatsApp</a><a href={waze} target="_blank" rel="noreferrer"><Navigation />Waze</a></div>
+        <small className="mut">{!exact && "Müştəri dəqiq nöqtə göndərməyib, ünvanı yoxla. "}<a href={google} target="_blank" rel="noreferrer">Google Maps-də aç</a></small></div>}
       <DeliverySteps o={x} />
     </article>
   );

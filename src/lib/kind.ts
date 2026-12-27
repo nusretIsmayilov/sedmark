@@ -2,7 +2,7 @@ import type { Kind } from "./types";
 
 /** Hər istifadəçi tipinin öz ana səhifəsi. */
 export const HOME: Record<Kind, string> = { admin: "/admin", courier: "/courier", seller: "/shop", customer: "/" };
-export const PROFILE = "full_name, phone, role, is_seller, store_staff(accepted_at)";
+export const PROFILE = "full_name, phone, role, is_seller, cyrillic, store_staff(accepted_at)";
 type Role = { role: string; is_seller: boolean; store_staff: { accepted_at: string | null }[] };
 export const isStaff = (p: Role | null) => !!p?.store_staff.some((s) => s.accepted_at);
 export const kindOf = (p: Role | null): Kind =>

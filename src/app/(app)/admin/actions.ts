@@ -32,6 +32,7 @@ export const addCourier = async (_: State, f: FormData) =>
   run("admin_set_courier", { p_email: String(f.get("email") ?? ""), p_active: true }, () => "Kuryer əlavə edildi.");
 export const removeCourier = async (_: State, f: FormData) =>
   run("admin_set_courier", { p_email: String(f.get("email") ?? ""), p_active: false }, () => "Kuryer hüququ götürüldü.");
+export const setCyrillic = async (id: string, on: boolean, _: State) => run("admin_set_cyrillic", { p_user: id, p_on: on });
 export const settleCourier = async (id: string, _: State) =>
   run("settle_courier", { p_courier: id }, (v) => `${money(Number(v))} təhvil alındı kimi yazıldı.`);
 

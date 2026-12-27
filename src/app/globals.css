@@ -7,6 +7,7 @@ html{-webkit-text-size-adjust:100%}
 /* Pəncərə açıqdırsa, arxadakı səhifə tərpənməsin */
 html:has(dialog[open]){overflow:hidden;scrollbar-gutter:stable}html:has(.lbox[open]){scrollbar-gutter:auto}dialog{overscroll-behavior:contain}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Archivo Variable",system-ui,sans-serif;overflow-x:clip}
+[lang=az-Cyrl]{font-family:system-ui,-apple-system,Roboto,"Noto Sans",sans-serif}
 h1,h2,h3{font-weight:650;letter-spacing:-.025em;line-height:1.12;margin:0;text-wrap:balance}
 h1{font-size:clamp(28px,3.6vw,40px)}h2{font-size:24px;margin:30px 0 12px}h3{font-size:19px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 p{margin:0}a{color:inherit}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}

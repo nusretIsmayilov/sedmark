@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { Kind } from "@/lib/types";
 import { CartCount } from "./CartLink";
 import { openCatalog } from "./CatalogMenu";
+import { useScript } from "./Script";
 
 type Item = [href: string, label: string, icon: React.ReactNode];
 const ITEMS: Record<Kind, Item[]> = {
@@ -15,8 +16,8 @@ const ITEMS: Record<Kind, Item[]> = {
 };
 /** Telefonda alt menyu, kompüterdə başlıqdakı menyu. Hər istifadəçi tipi yalnız öz bölmələrini görür. */
 export function KindNav({ kind, staff, place }: { kind: Kind; staff?: boolean; place: "top" | "bottom" }) {
-  const path = usePathname();
-  return (
+  const path = usePathname(), t = useScript();
+  return t(
     <nav className={place === "top" ? "topnav" : "botnav"} aria-label={place === "top" ? "Bölmələr" : "Alt menyu"}>
       {ITEMS[kind].filter(([href]) => !(staff && href === "/shop/stats")).map(([href, label, icon]) => href === "#catalog"
         ? <button key={href} onClick={openCatalog}>{icon}<span>{label}</span></button>

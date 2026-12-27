@@ -5,11 +5,12 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { dateTime } from "@/lib/format";
 import { browserDb } from "@/lib/supabase/client";
+import { useScript } from "./Script";
 
 type Note = { id: number; title: string; body: string; link: string; urgent: boolean; created_at: string; read_at: string | null };
 /** Bildirişlər: hər 15 saniyədə yoxlanır. Təcili olan (məs. ləğv) ekranda bağlanana qədər qalır. */
 export function Bell() {
-  const router = useRouter();
+  const router = useRouter(), t = useScript();
   const [notes, setNotes] = useState<Note[]>([]);
   const panel = useRef<HTMLDialogElement>(null), alarm = useRef<HTMLDialogElement>(null), last = useRef<number | null>(null);
   const load = useCallback(async () => {
@@ -36,7 +37,7 @@ export function Bell() {
     setNotes((l) => l.map((n) => (ids.includes(n.id) ? { ...n, read_at: n.read_at ?? now } : n)));
     if (ids.length) await browserDb().from("notifications").update({ read_at: now }).in("id", ids).is("read_at", null);
   }
-  return (
+  return t(
     <>
       <button className="ico" aria-label={`Bildirişlər: ${unread} yeni`} onClick={() => panel.current?.showModal()}><BellIcon />{unread > 0 && <b>{unread}</b>}</button>
       <dialog ref={panel} className="notes" aria-label="Bildirişlər" onClose={() => read(notes.filter((n) => !n.read_at && !n.urgent).map((n) => n.id))} onClick={(e) => { if (e.target === panel.current) panel.current?.close(); }}>

@@ -2,6 +2,7 @@
 import { TriangleAlert, CircleQuestionMark } from "lucide-react";
 import { useActionState, useRef } from "react";
 import type { State } from "@/lib/types";
+import { useScript } from "./Script";
 
 export type Confirm = { title: string; text?: string; yes: string; danger?: boolean; reasons?: string[] };
 /** Server action forması: xəta, gözləmə vəziyyəti və istəyə görə saytın öz təsdiq pəncərəsi. */
@@ -9,6 +10,7 @@ export function ActionForm({ action, submit, children, className, ghost, danger,
   action: (s: State, f: FormData) => Promise<State>; submit: string; children?: React.ReactNode; className?: string;
   ghost?: boolean; danger?: boolean; disabled?: boolean; confirm?: Confirm; icon?: React.ReactNode;
 }) {
+  const t = useScript();
   const dialog = useRef<HTMLDialogElement>(null);
   const [state, run, pending] = useActionState(async (s: State, f: FormData) => {
     const result = await action(s, f);
@@ -17,7 +19,7 @@ export function ActionForm({ action, submit, children, className, ghost, danger,
   }, null);
   const look = `btn${ghost ? " ghost" : ""}${danger ? " danger" : ""}`;
   const error = state?.error && <p className="err" role="alert">{state.error}</p>;
-  return (
+  return t(
     <form action={run} className={className ?? "form"} onSubmit={(e) => { if (confirm && !dialog.current?.open) { e.preventDefault(); dialog.current?.showModal(); } }}>
       {children}
       <button className={look} disabled={pending || disabled}>{icon}{pending ? "Gözlə…" : submit}</button>

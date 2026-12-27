@@ -1,3 +1,4 @@
+import { Languages } from "lucide-react";
 import type { Metadata } from "next";
 import { ActionForm } from "@/components/ActionForm";
 import { AdminNav } from "@/components/AdminNav";
@@ -5,14 +6,16 @@ import { requireAdmin } from "@/lib/auth";
 import { money } from "@/lib/format";
 import { db } from "@/lib/supabase/server";
 import type { AdminStats } from "@/lib/types";
-import { addCourier, removeCourier, settleCourier } from "../actions";
+import { addCourier, removeCourier, setCyrillic, settleCourier } from "../actions";
 
 export const metadata: Metadata = { title: "Kuryerlər" };
 
 export default async function Page() {
   await requireAdmin();
-  const { data, error } = await (await db()).rpc("admin_stats", { p_period: "today" });
-  if (error) throw new Error(error.message);
+  const supabase = await db();
+  const [{ data, error }, cyr] = await Promise.all([supabase.rpc("admin_stats", { p_period: "today" }), supabase.from("profiles").select("id").eq("cyrillic", true)]);
+  if (error || cyr.error) throw new Error((error ?? cyr.error)!.message);
+  const reads = new Set(cyr.data.map((x) => x.id as string));
   const couriers = (data as AdminStats).couriers;
   return (
     <section className="wrap page">
@@ -24,6 +27,7 @@ export default async function Page() {
           <p className="mut">{c.phone && <><a href={`tel:${c.phone}`}>{c.phone}</a>. </>}Açıq sifariş {c.active}. Bu gün çatdırdı {c.delivered}, qaytarıldı {c.returned}.{c.to_return > 0 && <b> Mağazaya qaytarmalı olduğu mal: {c.to_return}.</b>}</p>
           <p>Üzərindəki nağd pul: <b>{money(c.on_hand)}</b></p>
           {c.on_hand > 0 && <ActionForm className="inl" action={settleCourier.bind(null, c.id)} submit="Nağd pulu təhvil aldım" confirm={{ title: "Pulu aldın?", text: `${c.name}: ${money(c.on_hand)} nağd.`, yes: "Bəli, aldım" }} />}
+          {c.role === "courier" && <><p>Səhifəsinin əlifbası: <b>{reads.has(c.id) ? "kiril" : "latın"}</b></p><ActionForm className="inl" ghost icon={<Languages />} action={setCyrillic.bind(null, c.id, !reads.has(c.id))} submit={reads.has(c.id) ? "Latına keçir" : "Kirilə keçir"} /></>}
         </div>))}
       <h2>Kuryer əlavə et</h2>
       <p className="mut">Kuryer əvvəlcə saytda qeydiyyatdan keçir, sonra onun qeydiyyat nömrəsini və ya emailini bura yaz.</p>

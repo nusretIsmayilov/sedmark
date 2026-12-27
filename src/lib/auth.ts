@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { asIs, cyrillic } from "./cyrillic";
 import { HOME, isStaff, kindOf, PROFILE } from "./kind";
 import { PHONE_DOMAIN } from "./phone";
 import { db } from "./supabase/server";
@@ -22,9 +23,13 @@ export const getUser = cache(async () => {
   return {
     id: data.user.id, email: email.endsWith(`@${PHONE_DOMAIN}`) ? "" : email,
     full_name: (p?.full_name ?? null) as string | null, phone: (p?.phone ?? null) as string | null, kind: kindOf(p), staff: isStaff(p),
+    cyrillic: p?.role === "courier" && !!p.cyrillic,
     asCustomer: p?.role === "admin" && (await cookies()).has(VIEW),
   };
 });
+
+/** Server komponentlərində mətni kuryerin əlifbasına çevirən funksiya. */
+export const getScript = async () => ((await getUser())?.cyrillic ? cyrillic : asIs);
 
 export async function requireUser(next: string) {
   const user = await getUser();

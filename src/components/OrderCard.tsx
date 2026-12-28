@@ -19,8 +19,8 @@ export function OrderCard({ o, phone = "", open }: { o: TrackedOrder; phone?: st
     { icon: <ClipboardCheck />, title: "Sifariş qəbul edildi", text: "Mağaza malın olduğunu yoxlayır.", time: at("new") },
     { icon: <Store />, title: "Mağaza təsdiqlədi", text: o.assigned_at ? `Kuryer təyin olundu${o.courier?.full_name ? `: ${o.courier.full_name}` : ""}.` : "Mal hazırlanır, kuryer təyin olunur.", time: at("confirmed") },
     { icon: <Bike />, title: "Kuryer yoldadır", text: "Malı götürüb sənə gəlir. Qapıda 10 dəqiqə yoxlaya bilərsən.", time: at("on_the_way") },
-    end ? { icon: <Undo2 />, title: "Qaytarıldı", text: "Malları qapıda qaytardın.", time: at("returned") } : { icon: <House />, title: "Təhvil verildi", text: "Mallar səndədir.", time: at("delivered") },
-    { icon: <Wallet />, title: "Ödəniş alındı", text: `${money(o.total)}, ${PAYMENT[o.payment]}`, time: o.paid_at },
+    end ? { icon: <Undo2 />, title: "Qaytarıldı", text: "Malları qapıda qaytardın, onlar üçün pul ödəmirsən.", time: at("returned") } : { icon: <House />, title: "Təhvil verildi", text: o.items.some((i) => i.outcome === "returned") ? "Götürdüyün mallar səndədir, qalanını kuryer mağazaya qaytarır." : "Mallar səndədir.", time: at("delivered") },
+    { icon: <Wallet />, title: "Ödəniş alındı", text: end ? "Mal pulu alınmır, yalnız çatdırılma haqqı." : `${money(o.total)}, ${PAYMENT[o.payment]}`, time: o.paid_at },
   ];
   const now = o.paid_at ? 4 : { new: 0, confirmed: 1, on_the_way: 2, delivered: 3, returned: 3, cancelled: -1 }[o.status];
   const shown: Step[] = o.status === "cancelled"
@@ -34,7 +34,7 @@ export function OrderCard({ o, phone = "", open }: { o: TrackedOrder; phone?: st
       {o.status === "on_the_way" && o.courier?.phone && <a className="btn yel wide" href={`tel:${o.courier.phone}`}><Phone />Kuryerə zəng et: {o.courier.full_name}</a>}
       <div className="olist">{o.items.map((i) => (
         <div className="oi" key={i.id}><Thumb path={i.image_path} size={64} /><span><b>{itemLabel(i)}</b><small className="mut">{i.qty} ədəd × {money(i.unit_price)}</small>{i.bundle_name && <small className="mut">Dəst: {i.bundle_name}</small>}
-          {i.status === "unavailable" && <small className="err">Mağaza ləğv etdi: {i.cancel_reason}</small>}{i.outcome === "returned" && <small className="mut">Qapıda qaytarıldı</small>}</span>
+          {i.status === "unavailable" && <small className="err">Mağaza ləğv etdi: {i.cancel_reason}</small>}{i.outcome === "returned" && <small className="mut">Qapıda qaytardın, ödənilmir</small>}</span>
           <b className={i.status === "unavailable" || i.outcome === "returned" ? "nw off" : "nw"}>{money(i.unit_price * i.qty)}</b></div>))}</div>
       <div className="ln"><span>Çatdırılma</span><span>{money(o.delivery_fee)}</span></div>
       <div className="ln big"><span>Cəmi, {PAYMENT[o.payment]}</span><span className="nw">{money(o.total)}</span></div>

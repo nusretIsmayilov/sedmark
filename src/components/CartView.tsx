@@ -1,6 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-import { Banknote, CreditCard, LocateFixed, MapPinCheck, Trash2, Undo2 } from "lucide-react";
+import { Banknote, CreditCard, LocateFixed, Map as MapIcon, MapPinCheck, Trash2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -9,9 +9,11 @@ import { type CartItem, clearCart, itemKey, itemVariants, setQty, useCart } from
 import { bundleHref, productHref } from "@/lib/links";
 import { imageUrl, itemLabel, money, STANDARD } from "@/lib/format";
 import type { CartLine, CartSet, State, Zone } from "@/lib/types";
+import dynamic from "next/dynamic";
 import { ActionForm } from "./ActionForm";
 import { Collage } from "./BundleCard";
 
+const MapPicker = dynamic(() => import("./MapPicker").then((m) => m.MapPicker), { ssr: false });
 const load = async (items: CartItem[]) => {
   const [lines, sets] = await Promise.all([getCartLines([...new Set(items.flatMap(itemVariants))]), getCartSets([...new Set(items.flatMap((i) => ("bundle_id" in i ? [i.bundle_id] : [])))])]);
   return { lines, sets };
@@ -25,7 +27,15 @@ export function CartView({ zones, name, phone }: { zones: Zone[]; name: string; 
   const [zoneId, setZoneId] = useState(zones[0]?.id);
   const [form, setForm] = useState({ name, phone, address: "", note: "", payment: "cash" });
   const [geo, setGeo] = useState<{ lat: number; lng: number } | null>(null);
-  const [geoMsg, setGeoMsg] = useState("");
+  const [geoMsg, setGeoMsg] = useState(""), [map, setMap] = useState(false);
+  /** Nöqtə seçiləndə ünvan və (ünvanda adı varsa) zona özü dolur. */
+  function point(p: { lat: number; lng: number }, found: string) {
+    setGeo(p);
+    if (!found) return;
+    setForm((x) => ({ ...x, address: found }));
+    const z = [...zones].reverse().find((z) => found.toLocaleLowerCase("az").includes(z.name.toLocaleLowerCase("az")));
+    if (z) setZoneId(z.id);
+  }
   async function submit(s: State, f: FormData): Promise<State> {
     const result = await placeOrder(s, f);
     if (result?.ok) { clearCart(); router.push("/orders?yeni=1"); }
@@ -37,9 +47,8 @@ export function CartView({ zones, name, phone }: { zones: Zone[]; name: string; 
     setGeoMsg("Yerin təyin olunur…");
     navigator.geolocation.getCurrentPosition(async ({ coords }) => {
       const lat = coords.latitude, lng = coords.longitude;
-      setGeo({ lat, lng });
       const found = await addressAt(lat, lng).catch(() => "");
-      if (found) setForm((x) => ({ ...x, address: found }));
+      point({ lat, lng }, found);
       setGeoMsg(`Yerin tapıldı (${Math.round(coords.accuracy)} m dəqiqlik). ${found ? "Blok, mərtəbə və mənzili əlavə et." : "Küçə, ev və mənzili yaz."}`);
     }, (e) => setGeoMsg(e.code === 1 ? "Yerə icazə verilmədi. Brauzerdə icazə ver və ya ünvanı yaz." : "Yer tapılmadı. Ünvanı yaz."), { enableHighAccuracy: true, timeout: 12000 });
   }
@@ -72,6 +81,7 @@ export function CartView({ zones, name, phone }: { zones: Zone[]; name: string; 
   const bind = (k: "name" | "phone" | "address" | "note") => ({ name: k, value: form[k], onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm({ ...form, [k]: e.target.value }) });
   return (
     <>
+      {map && <MapPicker start={geo} onClose={() => setMap(false)} onPick={(p, a) => { point(p, a); setMap(false); setGeoMsg(`Nöqtə seçildi, kuryerə gedəcək. ${a ? "Blok, mərtəbə və mənzili əlavə et." : "Küçə, ev və mənzili yaz."}`); }} />}
       {lines.map(({ key, qty, set, parts, ok, left, price }) => { const line = parts[0]; return (
         <div className="ci" key={key}>
           <div className="ph sq">{set ? <Collage cover={set.image} images={parts.map((l) => l.image)} /> : line?.image && <img src={imageUrl(line.image)} alt="" />}</div>
@@ -95,7 +105,7 @@ export function CartView({ zones, name, phone }: { zones: Zone[]; name: string; 
         <label>Telefon<input {...bind("phone")} type="tel" autoComplete="tel" placeholder="050 555 12 34" required /></label>
         <label>Zona<select value={zoneId} onChange={(e) => setZoneId(+e.target.value)}>{zones.map((z) => <option key={z.id} value={z.id}>{z.name} ({money(z.fee)})</option>)}</select></label>
         <div className="addr"><label>Ünvan<textarea {...bind("address")} rows={2} minLength={6} placeholder="Rayon, küçə, ev, mənzil" required /></label>
-          <button type="button" className="btn ghost" onClick={locate}>{geo ? <MapPinCheck /> : <LocateFixed />}{geo ? "Yerimi yenilə" : "Olduğum yeri götür"}</button>{geoMsg && <p className="mut" role="status">{geoMsg}</p>}</div>
+          <div className="geob"><button type="button" className="btn ghost" onClick={locate}><LocateFixed />Olduğum yeri götür</button><button type="button" className="btn ghost" onClick={() => setMap(true)}>{geo ? <MapPinCheck /> : <MapIcon />}{geo ? "Xəritədə düzəlt" : "Xəritədən seç"}</button></div>{geoMsg && <p className="mut" role="status">{geoMsg}</p>}</div>
         <div><span className="lb">Qapıda ödəniş</span><div className="seg" role="group" aria-label="Qapıda ödəniş">{([["cash", "Nağd", <Banknote key="c" />], ["card", "Kartla", <CreditCard key="k" />]] as const).map(([k, l, ic]) => <button type="button" key={k} aria-pressed={form.payment === k} onClick={() => setForm({ ...form, payment: k })}>{ic}{l}</button>)}</div></div>
         <label>Qeyd, istəyə görə<input {...bind("note")} /></label>
         <div className="tot"><div className="ln"><span>Məhsullar</span><span>{money(subtotal)}</span></div><div className="ln"><span>Çatdırılma, {zone?.name}</span><span>{money(zone?.fee ?? 0)}</span></div><div className="ln big"><span>Qapıda ödəniləcək</span><span>{money(subtotal + (zone?.fee ?? 0))}</span></div></div>

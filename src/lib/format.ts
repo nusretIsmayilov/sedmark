@@ -21,11 +21,25 @@ export const STORE_STATUS: Record<StoreStatus, string> = { pending: "Təsdiq gö
 export const PRODUCT_STATUS: Record<ProductStatus, string> = { draft: "Qaralama", active: "Satışda", archived: "Arxiv" };
 export const CANCEL_BY: Record<CancelBy, string> = { customer: "Müştəri", store: "Mağaza", admin: "Sedmark" };
 export const PAYMENT = { cash: "nağd", card: "kartla" } as const;
+/** Mağazanın payı: qiymət minus komissiya (bazadakı private.net ilə eyni yuvarlaqlaşdırma). */
+export const net = (price: number, qty: number, pct: number) => {
+  const gross = Math.round(price * 100) * qty;
+  return (gross - Math.round((gross * Math.round(pct * 100)) / 10000)) / 100;
+};
+/** Pul kimdən kimə keçib: mağaza və admin üçün bir cümlə. */
+export function itemMoney(i: { status: ItemStatus; outcome: Outcome; unit_price: number; qty: number; commission_pct?: number; store_paid?: number | null; store_refund?: number | null; picked_up_at?: string | null; returned_to_store_at?: string | null }) {
+  if (i.status !== "confirmed") return "";
+  if (!i.picked_up_at) return i.outcome ? "" : `Kuryer götürəndə mağazaya ${money(net(i.unit_price, i.qty, i.commission_pct ?? 0))} ödəyəcək`;
+  if (i.store_paid == null) return "";
+  if (!i.outcome || i.outcome === "sold") return `Mağazaya ${money(i.store_paid)} ödənilib`;
+  if (i.returned_to_store_at) return (i.store_refund ?? 0) < 0 ? `Hesab bağlandı, mağazaya ${money(-i.store_refund!)} əlavə verildi` : `Hesab bağlandı, mağaza ${money(i.store_refund ?? 0)} geri verdi`;
+  return i.store_paid < 0 ? `Kuryer malı gətirəndə mağazaya ${money(-i.store_paid)} əlavə verəcək` : `Kuryer malı gətirəndə mağaza ${money(i.store_paid)} geri verəcək`;
+}
 /** Mağazanın gördüyü vəziyyət: malın harada olduğu. */
 export function itemState(i: { status: ItemStatus; outcome: Outcome; picked_up_at?: string | null; returned_to_store_at?: string | null }) {
   if (i.outcome === "sold") return "Satıldı";
-  const back = i.picked_up_at && !i.returned_to_store_at ? ", kuryer geri gətirir" : "";
-  if (i.outcome === "returned") return `Müştəri qaytardı${back}`;
+  const back = i.picked_up_at && !i.returned_to_store_at ? ", kuryer mağazaya geri gətirir" : "";
+  if (i.outcome === "returned") return `Müştəri qapıda qaytardı${back || ", mağazadadır"}`;
   if (i.outcome === "cancelled") return `Ləğv edildi${back}`;
   if (i.status !== "confirmed") return ITEM_STATUS[i.status];
   return i.picked_up_at ? "Kuryerdə" : "Kuryeri gözləyir";
@@ -39,7 +53,6 @@ const ERRORS: [string, string][] = [
   ["EMPTY_CART", "Səbət boşdur."],
   ["ALREADY_HANDLED", "Bu mal artıq cavablandırılıb."],
   ["INVALID_TRANSITION", "Status artıq dəyişib. Səhifəni yenilə."],
-  ["NOTHING_TO_PAY", "Bu mağazaya ödəniləcək məbləğ yoxdur."],
   ["REASON_REQUIRED", "Ləğv etmə səbəbini seç və ya yaz."],
   ["IS_SELLER", "Bu hesab satıcıdır. Kuryer üçün ayrıca hesab lazımdır."],
   ["BUNDLE_ITEMS", "Dəstdə 2–5 mal olmalıdır."],
@@ -56,7 +69,9 @@ const ERRORS: [string, string][] = [
   ["USER_NOT_FOUND", "Belə hesab yoxdur. Kuryer əvvəlcə saytda qeydiyyatdan keçməlidir."],
   ["IS_ADMIN", "Bu hesab admindir. Admin onsuz da çatdırılma edə bilər."],
   ["COURIER_BUSY", "Kuryerin açıq sifarişi və ya təhvil vermədiyi pul var."],
-  ["NO_CASH", "Kuryerdə təhvil alınacaq nağd pul yoxdur."],
+  ["NO_CASH", "Kuryerin hesabı onsuz da sıfırdır."],
+  ["CASH_CHANGED", "Kuryerin pulu bu arada dəyişib. Səhifəni yenilə və yenidən bax."],
+  ["stores_name_check", "Ad ən azı 2 hərf olmalıdır."],
   ["FORBIDDEN", "Bu əməliyyat üçün icazən yoxdur."],
   ["Invalid login credentials", "Nömrə, email və ya parol səhvdir."],
   ["Email not confirmed", "Əvvəlcə emailinə gələn linkdən hesabı təsdiqlə."],

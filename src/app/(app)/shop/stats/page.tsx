@@ -17,12 +17,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
     <section className="wrap page">
       <h1>Statistika</h1>
       <PeriodTabs path="/shop/stats" value={period} />
-      <Tiles items={[[money(s.gross), "Satış"], [money(s.gross - s.commission), `Sənin payın, komissiya ${money(s.commission)}`], [s.sold_qty, `Satılan mal, ${s.orders} sifarişdə`], [`${s.returned_qty} (${percent(s.returned_qty, s.returned_qty + s.sold_qty)})`, `Qaytarılan mal, ${money(s.returned_gross)}`], [s.cancelled.orders, `Ləğv edilən sifariş, ${money(s.cancelled.amount)}`], [money(s.balance), "Sedmark-dan alacağın, indi"]]} />
+      <Tiles items={[[money(s.gross), "Satış"], [money(s.gross - s.commission), `Sənin payın, komissiya ${money(s.commission)}`], [s.sold_qty, `Satılan mal, ${s.orders} sifarişdə`], [`${s.returned_qty} (${percent(s.returned_qty, s.returned_qty + s.sold_qty)})`, `Qaytarılan mal, ${money(s.returned_gross)}`], [s.cancelled.orders, `Ləğv edilən sifariş, ${money(s.cancelled.amount)}`]]} />
       <SalesChart s={s} period={period} />
       <h2>Dövrlər üzrə satış</h2><PeriodSums s={s} />
       <ProductTable s={s} />
       <CancelTable c={s.cancelled} />
-      <p className="mut">Satış mal müştəriyə təhvil veriləndə sayılır. Sənə indiyədək ödənilib: {money(s.paid_out)}.</p>
+      <p className="mut">Satış mal müştəriyə təhvil veriləndə sayılır. Payını kuryer malı götürəndə nağd ödəyir.</p>
     </section>
   );
 }

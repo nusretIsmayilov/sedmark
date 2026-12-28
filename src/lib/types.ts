@@ -23,7 +23,7 @@ export type Product = {
 /** Mağazanın öz mallarından yığdığı endirimli dəst (2–5 mal). */
 export type Bundle = { id: string; store_id: string; name: string; description: string; price: number; status: ProductStatus; image_path: string | null; products: Omit<Product, "category_id" | "description">[] };
 export type Outcome = "sold" | "returned" | "cancelled" | null;
-export type OrderItem = { id: string; product_name: string; color: string; size: string; unit_price: number; qty: number; status: ItemStatus; outcome: Outcome; picked_up_at?: string | null; image_path: string | null; cancel_by: CancelBy | null; cancel_reason: string | null; returned_to_store_at?: string | null; bundle_name?: string | null };
+export type OrderItem = { id: string; product_name: string; color: string; size: string; unit_price: number; qty: number; status: ItemStatus; outcome: Outcome; picked_up_at?: string | null; commission_pct?: number; store_paid?: number | null; store_refund?: number | null; image_path: string | null; cancel_by: CancelBy | null; cancel_reason: string | null; returned_to_store_at?: string | null; bundle_name?: string | null };
 export type TrackedOrder = {
   id: string; number: string; status: OrderStatus; subtotal: number; delivery_fee: number; total: number;
   payment: "cash" | "card"; created_at: string; items: OrderItem[];
@@ -32,7 +32,7 @@ export type TrackedOrder = {
 };
 export type CartLine = { variant_id: string; product_id: string; name: string; color: string; size: string; price: number; stock: number; image: string | null };
 export type CartSet = { id: string; name: string; price: number; image: string | null; products: string[] };
-export type DeliveryItem = { id: string; product_name: string; color: string; size: string; qty: number; unit_price: number; picked: boolean; outcome: Outcome; back: boolean; image_path: string | null; store_id: string; store: string; spot: string; store_phone: string; bundle_group: string | null; bundle_name: string | null; list_price: number | null };
+export type DeliveryItem = { id: string; product_name: string; color: string; size: string; qty: number; unit_price: number; picked: boolean; outcome: Outcome; back: boolean; pay: number; refund: number; image_path: string | null; store_id: string; store: string; spot: string; store_phone: string; bundle_group: string | null; bundle_name: string | null; list_price: number | null };
 export type Delivery = {
   id: string; number: string; status: OrderStatus; customer_name: string; phone: string; address: string; zone: string; note: string;
   payment: "cash" | "card"; delivery_fee: number; total: number; created_at: string; items: DeliveryItem[];
@@ -44,11 +44,11 @@ export type SalesStats = {
   periods: Record<Period, number>; unit: "hour" | "day" | "month"; series: { t: string; gross: number; qty: number }[];
   products: { name: string; sold: number; gross: number; returned: number }[];
 };
-export type StoreStats = SalesStats & { balance: number; paid_out: number; cancelled: CancelStats };
+export type StoreStats = SalesStats & { cancelled: CancelStats };
 export type CancelStats = { orders: number; qty: number; amount: number; road: number; by: Partial<Record<CancelBy, number>>; reasons: { reason: string; by: CancelBy; orders: number }[] };
-export type CourierRow = { id: string; name: string; phone: string | null; role: string; delivered: number; returned: number; partial: number; cancelled: number; to_return: number; active: number; cash: number; card: number; avg_minutes: number | null; on_hand: number };
+export type CourierRow = { id: string; name: string; phone: string | null; role: string; delivered: number; returned: number; partial: number; cancelled: number; to_return: number; active: number; cash: number; card: number; avg_minutes: number | null; on_hand: number; refund_due: number; store_out: number };
 export type AdminStats = SalesStats & {
   cancelled: CancelStats; fees: number; unpaid: number; statuses: Partial<Record<OrderStatus, number>>;
-  stores: { id: string; name: string; status: StoreStatus; sold: number; gross: number; commission: number; returned: number; balance: number }[];
+  stores: { id: string; name: string; status: StoreStatus; sold: number; gross: number; commission: number; returned: number }[];
   zones: { name: string; orders: number; gross: number }[]; couriers: CourierRow[];
 };

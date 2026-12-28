@@ -6,7 +6,7 @@ import { requireAdmin } from "@/lib/auth";
 import { money } from "@/lib/format";
 import { db } from "@/lib/supabase/server";
 import type { AdminStats } from "@/lib/types";
-import { addCourier, removeCourier, setCyrillic, settleCourier } from "../actions";
+import { addCourier, giveCash, removeCourier, setCyrillic, settleCourier } from "../actions";
 
 export const metadata: Metadata = { title: "Kuryerlər" };
 
@@ -24,9 +24,11 @@ export default async function Page() {
       {couriers.map((c) => (
         <div className="ocard" key={c.id}>
           <h3>{c.name}{c.role === "admin" && " (admin)"}</h3>
-          <p className="mut">{c.phone && <><a href={`tel:${c.phone}`}>{c.phone}</a>. </>}Açıq sifariş {c.active}. Bu gün çatdırdı {c.delivered}, qaytarıldı {c.returned}.{c.to_return > 0 && <b> Mağazaya qaytarmalı olduğu mal: {c.to_return}.</b>}</p>
-          <p>Üzərindəki nağd pul: <b>{money(c.on_hand)}</b></p>
-          {c.on_hand > 0 && <ActionForm className="inl" action={settleCourier.bind(null, c.id)} submit="Nağd pulu təhvil aldım" confirm={{ title: "Pulu aldın?", text: `${c.name}: ${money(c.on_hand)} nağd.`, yes: "Bəli, aldım" }} />}
+          <p className="mut">{c.phone && <><a href={`tel:${c.phone}`}>{c.phone}</a>. </>}Açıq sifariş {c.active}. Bu gün çatdırdı {c.delivered}, qaytarıldı {c.returned}.{c.to_return > 0 && <b> Mağazaya qaytarmalı olduğu mal: {c.to_return}, geri alacağı pul: {money(c.refund_due)}.</b>}</p>
+          <p>{c.on_hand < 0 ? <>Öz cibindən xərcləyib, ona borcumuz: <b>{money(-c.on_hand)}</b></> : <>Üzərindəki nağd pul: <b>{money(c.on_hand)}</b></>}{c.store_out > 0 && <span className="mut">. Bu gün mağazalara ödəyib: {money(c.store_out)}</span>}</p>
+          {c.on_hand > 0 && <ActionForm className="inl" action={settleCourier.bind(null, c.id, c.on_hand)} submit="Nağd pulu təhvil aldım" confirm={{ title: "Pulu aldın?", text: `${c.name}: ${money(c.on_hand)} nağd.`, yes: "Bəli, aldım" }} />}
+          {c.on_hand < 0 && <ActionForm className="inl" action={settleCourier.bind(null, c.id, c.on_hand)} submit="Borcu kuryerə ödədim" confirm={{ title: "Pulu verdin?", text: `${c.name}: ${money(-c.on_hand)} nağd.`, yes: "Bəli, verdim" }} />}
+          <details><summary>Mağazalara ödəmək üçün nağd ver</summary><ActionForm className="inl wrapf" ghost action={giveCash.bind(null, c.id)} submit="Verdim"><label style={{ width: 160 }}>Məbləğ, ₼<input name="amount" inputMode="decimal" placeholder="200" required /></label></ActionForm></details>
           {c.role === "courier" && <><p>Səhifəsinin əlifbası: <b>{reads.has(c.id) ? "kiril" : "latın"}</b></p><ActionForm className="inl" ghost icon={<Languages />} action={setCyrillic.bind(null, c.id, !reads.has(c.id))} submit={reads.has(c.id) ? "Latına keçir" : "Kirilə keçir"} /></>}
         </div>))}
       <h2>Kuryer əlavə et</h2>

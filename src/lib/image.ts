@@ -1,6 +1,6 @@
 "use client";
 /** Telefon şəkillərini yükləməzdən əvvəl kiçildir (JPEG). square: loqo üçün ortadan kvadrat kəsir. */
-export async function shrink(file: File, max = 1600, square = false): Promise<Blob> {
+export async function shrink(file: Blob, max = 1600, square = false): Promise<Blob> {
   const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
   const side = Math.min(bmp.width, bmp.height);
   const [sw, sh] = square ? [side, side] : [bmp.width, bmp.height];

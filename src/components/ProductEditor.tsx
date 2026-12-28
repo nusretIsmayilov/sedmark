@@ -1,11 +1,12 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-import { Camera, ImagePlus, Star, Trash2 } from "lucide-react";
+import { Camera, ImagePlus, Sparkles, Star, Trash2, Undo2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { saveProduct } from "@/app/(app)/shop/actions";
 import { imageUrl, PRODUCT_STATUS, STANDARD, thumbPath } from "@/lib/format";
 import { bySize, SIZES } from "@/lib/sizes";
+import { cutout } from "@/lib/cutout";
 import { shrink } from "@/lib/image";
 import { browserDb } from "@/lib/supabase/client";
 import type { Category, Product, ProductStatus } from "@/lib/types";
@@ -14,6 +15,8 @@ type Row = { id: string | null; size: string; stock: string; base: number; width
 type Color = { key: string; name: string; hex: string; rows: Row[] };
 /** Tanınan rəng adı yazılanda çalar özü seçilir. */
 const HEX: Record<string, string> = { "qara": "#1d1d1d", "ağ": "#f4f4f0", "boz": "#8a8a8a", "göy": "#1f3a68", "mavi": "#4b6f9c", "bej": "#d9c7a5", "krem": "#e8dcc4", "qəhvəyi": "#6b4a33", "yaşıl": "#4c6b4f", "zeytun": "#7d8058", "bordo": "#6e1f2b", "qırmızı": "#c0272d", "sarı": "#e3b81c" };
+type Img = { path: string; color: string | null; orig?: string };
+const AUTO = "auto_cutout";
 const row = (size: string): Row => ({ id: null, size, stock: "1", base: 0, width: "", length: "" });
 
 function group(p?: Product): Color[] {
@@ -30,7 +33,9 @@ export function ProductEditor({ storeId, categories, product, fixedPrice }: { fi
   const router = useRouter();
   const [f, setF] = useState({ name: product?.name ?? "", description: product?.description ?? "", category: String(product?.category_id ?? ""), price: String(product?.price ?? ""), old: String(product?.old_price ?? ""), status: (product?.status ?? "active") as ProductStatus });
   const [colors, setColors] = useState(() => group(product));
-  const [images, setImages] = useState(() => [...(product?.product_images ?? [])].sort((a, b) => a.sort - b.sort).map((i) => ({ path: i.path, color: i.color })));
+  const [images, setImages] = useState(() => [...(product?.product_images ?? [])].sort((a, b) => a.sort - b.sort).map((i): Img => ({ path: i.path, color: i.color })));
+  const [fresh, setFresh] = useState<string[]>([]), [note, setNote] = useState(""), [auto, setAuto] = useState(true);
+  useEffect(() => { try { if (localStorage.getItem(AUTO) === "0") queueMicrotask(() => setAuto(false)); } catch {} }, []);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const type = categories.find((c) => String(c.id) === f.category)?.size_type ?? "none";
@@ -47,20 +52,49 @@ export function ProductEditor({ storeId, categories, product, fixedPrice }: { fi
   const patchRow = (c: Color, size: string, p: Partial<Row>) => patch(c.key, { rows: c.rows.map((r) => (r.size === size ? { ...r, ...p } : r)) });
   const toggle = (c: Color, size: string) => patch(c.key, { rows: c.rows.some((r) => r.size === size) ? c.rows.filter((r) => r.size !== size) : [...c.rows, row(size)].sort((a, b) => bySize(a.size, b.size)) });
 
+  const storage = () => browserDb().storage.from("product-images");
+  /** Şəkli və kiçik nüsxəsini yükləyir, yolunu qaytarır. */
+  async function put(photo: Blob): Promise<string> {
+    const [blob, small] = await Promise.all([shrink(photo), shrink(photo, 520)]);
+    const path = `${storeId}/${crypto.randomUUID()}-t.jpg`, opts = { contentType: "image/jpeg", cacheControl: "31536000" };
+    const { error } = (await storage().upload(thumbPath(path), small, opts)).error ? { error: new Error("thumb") } : await storage().upload(path, blob, opts);
+    if (error) { console.error(error.message); throw new Error("upload"); }
+    setFresh((x) => [...x, path]);
+    return path;
+  }
   async function upload(files: FileList | null) {
     if (!files?.length) return;
-    setError("");
-    const list = [...files].slice(0, 10 - images.length), storage = browserDb().storage.from("product-images");
+    setError(""); setNote("");
+    const list = [...files].slice(0, 10 - images.length);
+    let kept = 0;
     for (const [n, file] of list.entries()) {
-      setBusy(`Şəkil yüklənir: ${n + 1}/${list.length}`);
-      let blob: Blob, small: Blob;
-      try { [blob, small] = await Promise.all([shrink(file), shrink(file, 520)]); } catch { setError(`${file.name}: bu şəkil açılmadı. JPG və ya PNG seç.`); continue; }
-      const path = `${storeId}/${crypto.randomUUID()}-t.jpg`;
-      const opts = { contentType: "image/jpeg", cacheControl: "31536000" };
-      const { error } = (await storage.upload(thumbPath(path), small, opts)).error ? { error: new Error("thumb") } : await storage.upload(path, blob, opts);
-      if (error) { console.error(error.message); setError(`${file.name}: yüklənmədi. Yenidən yoxla.`); continue; }
-      setImages((x) => [...x, { path, color: null }]);
+      const at = list.length > 1 ? `: ${n + 1}/${list.length}` : "";
+      setBusy(`Şəkil yüklənir${at}`);
+      let photo: Blob;
+      try { photo = await shrink(file); } catch { setError(`${file.name}: bu şəkil açılmadı. JPG və ya PNG seç.`); continue; }
+      try {
+        const orig = await put(photo);
+        setImages((x) => [...x, { path: orig, color: null }]);
+        if (!auto) continue;
+        setBusy(`Fon silinir${at}`);
+        const clean = await cutout(photo).catch((e) => { console.error(e); return null; });
+        if (!clean) { kept++; continue; }
+        const path = await put(clean);
+        setImages((x) => x.map((i) => (i.path === orig ? { ...i, path, orig } : i)));
+      } catch { setError(`${file.name}: yüklənmədi. Yenidən yoxla.`); }
     }
+    if (kept) setNote(`${kept} şəkildə mal fondan aydın ayrılmadı, orijinal qaldı. Malı düz, birrəngli fonda (ağ divar, masa) yaxşı işıqda çək.`);
+    setBusy("");
+  }
+  async function clean(img: Img) {
+    setError(""); setNote(""); setBusy("Fon silinir…");
+    try {
+      const res = await fetch(imageUrl(img.path));
+      if (!res.ok) throw new Error("fetch");
+      const out = await cutout(await res.blob());
+      if (!out) setNote("Bu şəkildə mal fondan aydın ayrılmır. Malı düz, birrəngli fonda yaxşı işıqda çək.");
+      else { const path = await put(out); setImages((x) => x.map((i) => (i.path === img.path ? { ...i, path, orig: img.path } : i))); }
+    } catch (e) { console.error(e); setError("Fon silinmədi. İnterneti yoxla və yenidən cəhd et."); }
     setBusy("");
   }
   async function save(e: React.FormEvent) {
@@ -70,11 +104,15 @@ export function ProductEditor({ storeId, categories, product, fixedPrice }: { fi
     try {
       const res = await saveProduct({
         id: product?.id ?? null, name: f.name, description: f.description, category_id: Number(f.category), price: num(f.price) ?? 0, old_price: num(f.old), status: f.status,
-        images: images.map((i) => ({ ...i, color: colors.some((c) => c.name.trim() === i.color) ? i.color : null })),
+        images: images.map((i) => ({ path: i.path, color: colors.some((c) => c.name.trim() === i.color) ? i.color : null })),
         variants: colors.flatMap((c) => c.rows.map((r) => ({ id: r.id, color: c.name, color_hex: c.hex, size: r.size, stock: r.stock.trim() ? Number(r.stock) : NaN, base_stock: r.base, width: num(r.width), length: num(r.length) }))),
       });
       if ("error" in res) setError(res.error);
-      else { router.push("/shop"); router.refresh(); return; }
+      else {
+        // Bu səfər yüklənib, amma seçilməyən nüsxələr yaddaşda qalmasın
+        const unused = fresh.filter((p) => !images.some((i) => i.path === p));
+        if (unused.length) await storage().remove(unused.flatMap((p) => [p, thumbPath(p)])).catch(() => {});
+        router.push("/shop"); router.refresh(); return; }
     } catch { setError("Bağlantı kəsildi. Yenidən yoxla."); }
     setBusy("");
   }
@@ -101,15 +139,18 @@ export function ProductEditor({ storeId, categories, product, fixedPrice }: { fi
         </fieldset>))}
       <button type="button" className="btn ghost" onClick={() => setColors([...colors, { key: crypto.randomUUID(), name: "", hex: "#888888", rows: (colors.at(-1)?.rows ?? []).map((r) => ({ ...r, id: null, base: 0 })) }])}>Başqa rəng əlavə et</button>
       <fieldset><legend>Şəkillər ({images.length}/10)</legend>
+        <button type="button" className="swrow auto" role="switch" aria-checked={auto} onClick={() => { setAuto(!auto); try { localStorage.setItem(AUTO, auto ? "0" : "1"); } catch {} }}><Sparkles /><span>Fonu avtomatik ağ et<small className="mut">Mal ortaya qoyulur, arxa fon silinir. Bəyənməsən, geri qaytar.</small></span><i /></button>
         <div className="shots">{images.map((img, ix) => (
           <div key={img.path} className="shot"><img src={imageUrl(img.path)} alt={`Şəkil ${ix + 1}`} />
             {ix === 0 ? <b className="badge">Əsas</b> : <button type="button" className="sb l" aria-label="Əsas şəkil et" onClick={() => setImages([img, ...images.filter((x) => x !== img)])}><Star /></button>}
             <button type="button" className="sb" aria-label="Şəkli sil" onClick={() => setImages(images.filter((x) => x !== img))}><Trash2 /></button>
+            <button type="button" className="fon" disabled={!!busy} onClick={() => (img.orig ? setImages(images.map((x) => (x === img ? { path: img.orig!, color: img.color } : x))) : clean(img))}>{img.orig ? <><Undo2 />Orijinal</> : <><Sparkles />Fonu sil</>}</button>
             {colors.filter((c) => c.name.trim()).length > 1 && <select aria-label="Şəklin rəngi" value={img.color ?? ""} onChange={(e) => setImages(images.map((x) => (x === img ? { ...x, color: e.target.value || null } : x)))}><option value="">Bütün rənglər</option>{colors.filter((c) => c.name.trim()).map((c) => <option key={c.key}>{c.name.trim()}</option>)}</select>}
           </div>))}
           {images.length < 10 && <><label className="shot add"><ImagePlus /><span>Qalereya</span><input type="file" accept="image/*" multiple disabled={!!busy} onChange={(e) => { const t = e.target; upload(t.files).finally(() => { t.value = ""; }); }} /></label>
           <label className="shot add cam"><Camera /><span>Kamera</span><input type="file" accept="image/*" capture="environment" disabled={!!busy} onChange={(e) => { const t = e.target; upload(t.files).finally(() => { t.value = ""; }); }} /></label></>}
         </div>
+        {busy && <p className="mut" role="status">{busy}</p>}{note && <p className="note" role="status">{note}</p>}
       </fieldset>
       <div className="two"><label>Qiymət, ₼<input value={f.price} onChange={set("price")} inputMode="decimal" required disabled={fixedPrice} /></label><label>Köhnə qiymət (istəyə görə)<input value={f.old} onChange={set("old")} inputMode="decimal" disabled={fixedPrice} /></label></div>
       {fixedPrice && <p className="mut">Qiyməti yalnız mağaza sahibi dəyişə bilər.</p>}

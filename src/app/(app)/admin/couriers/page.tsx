@@ -2,6 +2,7 @@ import { Languages } from "lucide-react";
 import type { Metadata } from "next";
 import { ActionForm } from "@/components/ActionForm";
 import { AdminNav } from "@/components/AdminNav";
+import { Avatar } from "@/components/Avatar";
 import { requireAdmin } from "@/lib/auth";
 import { money } from "@/lib/format";
 import { db } from "@/lib/supabase/server";
@@ -13,9 +14,9 @@ export const metadata: Metadata = { title: "Kuryerlər" };
 export default async function Page() {
   await requireAdmin();
   const supabase = await db();
-  const [{ data, error }, cyr] = await Promise.all([supabase.rpc("admin_stats", { p_period: "today" }), supabase.from("profiles").select("id").eq("cyrillic", true)]);
+  const [{ data, error }, cyr] = await Promise.all([supabase.rpc("admin_stats", { p_period: "today" }), supabase.from("profiles").select("id, cyrillic, avatar_path").in("role", ["courier", "admin"])]);
   if (error || cyr.error) throw new Error((error ?? cyr.error)!.message);
-  const reads = new Set(cyr.data.map((x) => x.id as string));
+  const reads = new Set(cyr.data.filter((x) => x.cyrillic).map((x) => x.id as string)), photos = new Map(cyr.data.map((x) => [x.id as string, x.avatar_path as string | null]));
   const couriers = (data as AdminStats).couriers;
   return (
     <section className="wrap page">
@@ -23,7 +24,7 @@ export default async function Page() {
       {!couriers.length && <p className="mut">Hələ kuryer yoxdur. Sifarişi özünə də təyin edə bilərsən.</p>}
       {couriers.map((c) => (
         <div className="ocard" key={c.id}>
-          <h3>{c.name}{c.role === "admin" && " (admin)"}</h3>
+          <div className="who"><Avatar name={c.name} path={photos.get(c.id)} bucket="avatars" size={48} /><h3>{c.name}{c.role === "admin" && " (admin)"}</h3></div>
           <p className="mut">{c.phone && <><a href={`tel:${c.phone}`}>{c.phone}</a>. </>}Açıq sifariş {c.active}. Bu gün çatdırdı {c.delivered}, qaytarıldı {c.returned}.{c.to_return > 0 && <b> Mağazaya qaytarmalı olduğu mal: {c.to_return}, geri alacağı pul: {money(c.refund_due)}.</b>}</p>
           <p>{c.on_hand < 0 ? <>Öz cibindən xərcləyib, ona borcumuz: <b>{money(-c.on_hand)}</b></> : <>Üzərindəki nağd pul: <b>{money(c.on_hand)}</b></>}{c.store_out > 0 && <span className="mut">. Bu gün mağazalara ödəyib: {money(c.store_out)}</span>}</p>
           {c.on_hand > 0 && <ActionForm className="inl" action={settleCourier.bind(null, c.id, c.on_hand)} submit="Nağd pulu təhvil aldım" confirm={{ title: "Pulu aldın?", text: `${c.name}: ${money(c.on_hand)} nağd.`, yes: "Bəli, aldım" }} />}

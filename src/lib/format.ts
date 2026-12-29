@@ -7,8 +7,8 @@ export const itemLabel = (i: { product_name: string; color: string; size: string
   [i.product_name, i.color, i.size].filter((x) => x !== STANDARD).join(", ");
 /** Adı "-t.jpg" ilə bitən şəklin yanında kiçik nüsxəsi də var: siyahılar tez açılsın. */
 export const thumbPath = (path: string) => path.replace(/-t\.jpg$/, "-t-s.jpg");
-export const imageUrl = (path: string) =>
-  `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/product-images/${path}`;
+export const imageUrl = (path: string, bucket = "product-images") =>
+  `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${bucket}/${path}`;
 export const dateTime = (iso: string) =>
   new Intl.DateTimeFormat("ru-RU", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Baku" }).format(new Date(iso));
 

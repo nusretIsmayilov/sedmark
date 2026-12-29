@@ -28,7 +28,7 @@ export type TrackedOrder = {
   id: string; number: string; status: OrderStatus; subtotal: number; delivery_fee: number; total: number;
   payment: "cash" | "card"; created_at: string; items: OrderItem[];
   address: string; paid_at: string | null; cancel_by: CancelBy | null; cancel_reason: string | null; assigned_at: string | null;
-  courier: { full_name: string | null; phone: string | null } | null; history: { status: OrderStatus; created_at: string }[];
+  courier: { full_name: string | null; phone: string | null; avatar_path: string | null } | null; history: { status: OrderStatus; created_at: string }[];
 };
 export type CartLine = { variant_id: string; product_id: string; name: string; color: string; size: string; price: number; stock: number; image: string | null };
 export type CartSet = { id: string; name: string; price: number; image: string | null; products: string[] };

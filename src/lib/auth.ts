@@ -22,7 +22,7 @@ export const getUser = cache(async () => {
   const email = data.user.email ?? "";
   return {
     id: data.user.id, email: email.endsWith(`@${PHONE_DOMAIN}`) ? "" : email,
-    full_name: (p?.full_name ?? null) as string | null, phone: (p?.phone ?? null) as string | null, kind: kindOf(p), staff: isStaff(p),
+    full_name: (p?.full_name ?? null) as string | null, phone: (p?.phone ?? null) as string | null, kind: kindOf(p), staff: isStaff(p), avatar: (p?.avatar_path ?? null) as string | null,
     cyrillic: p?.role === "courier" && !!p.cyrillic,
     asCustomer: p?.role === "admin" && (await cookies()).has(VIEW),
   };

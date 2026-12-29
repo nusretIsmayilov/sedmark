@@ -5,6 +5,7 @@ import { CANCEL_BY, dateTime, imageUrl, thumbPath, itemLabel, money, ORDER_STATU
 import { REASONS } from "@/lib/reason";
 import type { OrderStatus, TrackedOrder } from "@/lib/types";
 import { ActionForm } from "./ActionForm";
+import { Avatar } from "./Avatar";
 
 export const Thumb = ({ path, size = 56 }: { path: string | null; size?: number }) => (
   <span className="th" style={{ width: size, height: size }}>{path ? <img src={imageUrl(thumbPath(path))} alt="" loading="lazy" /> : <Package />}</span>
@@ -31,6 +32,7 @@ export function OrderCard({ o, phone = "", open }: { o: TrackedOrder; phone?: st
         <span className="osum"><b>{o.number}</b><small className="mut">{dateTime(o.created_at)}, {money(o.total)}</small></span><b className={`pill ${o.status}`}>{ORDER_STATUS[o.status]}</b></summary>
       <ol className="tl">{shown.map((s, i) => (
         <li key={s.title} className={s.bad ? "bad" : now === -1 || i < now ? "on" : i === now ? "on now" : ""}><span className="tli">{s.icon}</span><div><b>{s.title}</b>{(now === -1 || i <= now) && <><p>{s.text}</p>{s.time && <time>{dateTime(s.time)}</time>}</>}</div></li>))}</ol>
+      {o.status === "on_the_way" && o.courier?.avatar_path && <div className="who"><Avatar name={o.courier.full_name ?? "K"} path={o.courier.avatar_path} bucket="avatars" size={56} /><p><b>{o.courier.full_name}</b><br /><span className="mut">Kuryerin, malı o gətirir</span></p></div>}
       {o.status === "on_the_way" && o.courier?.phone && <a className="btn yel wide" href={`tel:${o.courier.phone}`}><Phone />Kuryerə zəng et: {o.courier.full_name}</a>}
       <div className="olist">{o.items.map((i) => (
         <div className="oi" key={i.id}><Thumb path={i.image_path} size={64} /><span><b>{itemLabel(i)}</b><small className="mut">{i.qty} ədəd × {money(i.unit_price)}</small>{i.bundle_name && <small className="mut">Dəst: {i.bundle_name}</small>}

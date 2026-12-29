@@ -5,6 +5,7 @@ import { signOut } from "@/app/(app)/auth/actions";
 import { ActionForm } from "@/components/ActionForm";
 import { Avatar } from "@/components/Avatar";
 import { Invites } from "@/components/Invites";
+import { PhotoForm } from "@/components/PhotoForm";
 import { StoreForm } from "@/components/StoreForm";
 import { CONTACT } from "@/lib/contact";
 import { getMyStore, getScript, HOME, isDark, requireUser } from "@/lib/auth";
@@ -25,12 +26,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ y
   return t(
     <section className="wrap page narrow">
       {yeni && <p className="note">Hesabın təsdiqləndi, xoş gəldin! <Link href={HOME[user.kind]}>Başla</Link></p>}
-      <div className="who big"><Avatar name={(store?.staff ? null : store?.name) ?? (name || "S")} path={store?.staff ? null : store?.logo_path} size={72} /><div><h1>{user.full_name ?? "Profil"}</h1><p className="mut">{store && user.kind === "seller" ? store.staff ? `Satıcı, ${store.name}` : "Mağaza sahibi" : KIND[user.kind]}{user.email && `, ${user.email}`}</p></div></div>
+      <div className="who big">{user.kind === "courier" || (user.kind === "admin" && user.avatar) ? <Avatar name={name || "S"} path={user.avatar} bucket="avatars" size={72} /> : <Avatar name={(store?.staff ? null : store?.name) ?? (name || "S")} path={store?.staff ? null : store?.logo_path} size={72} />}<div><h1>{user.full_name ?? "Profil"}</h1><p className="mut">{store && user.kind === "seller" ? store.staff ? `Satıcı, ${store.name}` : "Mağaza sahibi" : KIND[user.kind]}{user.email && `, ${user.email}`}</p></div></div>
       {(user.kind === "customer" || (user.kind === "seller" && !store)) && <Invites />}
       <nav className="plinks" aria-label="Bölmələr">{links.map(([h, label]) => <Link key={h} href={h}>{label}<ChevronRight /></Link>)}</nav>
       {user.kind === "admin" && !user.asCustomer && <form action={toggleTheme} className="plinks"><button className="swrow" role="switch" aria-checked={await isDark()}><Moon />Tünd rejim<i /></button></form>}
       {user.kind === "admin" && !user.asCustomer && <ActionForm className="inl" ghost icon={<Eye />} action={viewAsCustomer.bind(null, true)} submit="Sayta müştəri kimi bax" />}
       {store && !store.staff && <StoreForm store={store} />}
+      {(user.kind === "courier" || (user.kind === "admin" && !user.asCustomer)) && <PhotoForm userId={user.id} name={name || "S"} path={user.avatar} />}
       <ActionForm key={`${user.full_name}${user.phone}`} action={saveProfile} submit="Yadda saxla" className="form box">
         <h2>Məlumatlarım</h2>
         <label>Ad, soyad<input name="full_name" defaultValue={name} autoComplete="name" required /></label>

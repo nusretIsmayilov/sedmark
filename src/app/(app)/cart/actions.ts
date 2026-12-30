@@ -63,7 +63,7 @@ export async function addressAt(lat: number, lng: number): Promise<string> {
   if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180)) return "";
   try {
     const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=az&lat=${lat}&lon=${lng}`,
-      { headers: { "User-Agent": "Sedmark/1.0 (https://sedmark.vercel.app)" }, signal: AbortSignal.timeout(6000) });
+      { headers: { "User-Agent": "Sedmark/1.0 (https://sedmark.az)" }, signal: AbortSignal.timeout(6000) });
     if (!res.ok) return "";
     const a = ((await res.json()) as { address?: Record<string, string> }).address ?? {};
     return [a.city ?? a.town ?? a.village, a.city_district ?? a.suburb ?? a.neighbourhood, a.road, a.house_number].filter(Boolean).join(", ");
@@ -77,7 +77,7 @@ export async function findPlaces(q: string): Promise<Place[]> {
   if (text.length < 3) return [];
   try {
     const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=az&viewbox=49.2,40.75,50.4,40.1&bounded=1&accept-language=az&q=${encodeURIComponent(text)}`,
-      { headers: { "User-Agent": "Sedmark/1.0 (https://sedmark.vercel.app)" }, signal: AbortSignal.timeout(6000), next: { revalidate: 86400 } });
+      { headers: { "User-Agent": "Sedmark/1.0 (https://sedmark.az)" }, signal: AbortSignal.timeout(6000), next: { revalidate: 86400 } });
     if (!res.ok) return [];
     return ((await res.json()) as { display_name: string; lat: string; lon: string }[]).map((x) => ({ name: x.display_name.split(", ").slice(0, 4).join(", "), lat: +x.lat, lng: +x.lon }));
   } catch { return []; }

@@ -64,4 +64,4 @@ Parol bərpası, telefon bağlı olanda gələn push bildirişlər.
 - `src/app/(site)`: kataloq. Statik (SSG/ISR), cookie oxumaq olmaz. Yalnız `publicDb()` istifadə et. `/axtar` istisnadır (SSR, noindex).
 - `src/app/(app)`: səbət, sifarişlər, profil, mağaza, kuryer, admin. Hər istəkdə serverdə (SSR), noindex.
 - Mal, dəst, mağaza və ya stok dəyişdirən server action sonda `refreshCatalog()` çağırmalıdır. Bazada əl ilə dəyişiklik 5 dəqiqəyə görünür.
-- Domen qoşulanda linklər və sitemap özü domenə keçir (`VERCEL_PROJECT_PRODUCTION_URL`), istəsən `NEXT_PUBLIC_SITE_URL` yaz.
+- Əsas ünvan `https://sedmark.az`-dır. Linklər və sitemap onu Vercel-dən özü götürür (`VERCEL_PROJECT_PRODUCTION_URL`), istəsən `NEXT_PUBLIC_SITE_URL` yaz.

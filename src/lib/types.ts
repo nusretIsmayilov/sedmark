@@ -1,3 +1,5 @@
+import type { Facts } from "./facts";
+
 export type State = { error?: string; ok?: string } | null;
 export type SizeType = "letter" | "waist" | "shoe" | "shoe_men" | "shoe_women" | "shoe_kids" | "kids" | "none";
 export type Category = { id: number; name: string; parent_id: number | null; size_type: SizeType };
@@ -17,7 +19,7 @@ export type Variant = { id: string; color: string; color_hex: string; size: stri
 export type ProductImage = { id: string; path: string; color: string | null; sort: number };
 export type Product = {
   id: string; store_id: string; category_id: number; name: string; description: string;
-  price: number; old_price: number | null; status: ProductStatus;
+  price: number; old_price: number | null; status: ProductStatus; facts?: Facts;
   product_variants: Variant[]; product_images: ProductImage[];
 };
 /** Mağazanın öz mallarından yığdığı endirimli dəst (2–5 mal). */

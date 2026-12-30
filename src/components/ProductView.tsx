@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { addToCart } from "@/lib/cart";
 import { storeHref } from "@/lib/links";
+import { factList } from "@/lib/facts";
 import { imageUrl, money, STANDARD, thumbPath } from "@/lib/format";
 import type { Product, StoreCard } from "@/lib/types";
 import { Avatar } from "./Avatar";
@@ -17,6 +18,7 @@ export function ProductView({ p, store }: { p: Product; store: StoreCard }) {
   const strip = useRef<HTMLDivElement>(null);
   const { color } = pick, chosen = chosenOf(p.product_variants, pick);
   const images = [...p.product_images].sort((a, b) => Number(b.color === color) - Number(a.color === color) || a.sort - b.sort);
+  const facts = factList(p.facts);
   const measured = sizesOf(p.product_variants, color).filter((v) => v.measurements?.width || v.measurements?.length);
   const soldOut = p.status !== "active" || !p.product_variants.some((v) => v.stock > 0);
   const go = (i: number) => strip.current?.scrollTo({ left: i * strip.current.clientWidth, behavior: "smooth" });
@@ -40,6 +42,7 @@ export function ProductView({ p, store }: { p: Product; store: StoreCard }) {
         <button className="btn yel" disabled={soldOut} onClick={() => { if (!chosen) return setMsg("size"); addToCart(chosen.id); setMsg("added"); }}><ShoppingCart />{soldOut ? "Stokda yoxdur" : "Səbətə at"}</button>
         {msg === "size" && <p className="err" role="alert">Əvvəlcə ölçü seç.</p>}
         {msg === "added" && <p className="okmsg" role="status"><Check />Səbətə əlavə olundu. <Link href="/cart">Səbətə keç</Link></p>}
+        {facts.length > 0 && <div><span className="lb">Qısa məlumat</span><dl className="facts">{facts.map((x) => <div key={x.label}><dt>{x.label}</dt><dd>{x.value}</dd></div>)}</dl></div>}
         {p.description && <Description text={p.description} />}
         <Link className="stbox" href={storeHref(store)}><Avatar name={store.name} path={store.logo_path} size={44} /><span><b>{store.name}</b><small className="mut">Mağazanın bütün malları</small></span><ChevronRight /></Link>
       </div>

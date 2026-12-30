@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { saveProduct } from "@/app/(app)/shop/actions";
 import { imageUrl, PRODUCT_STATUS, STANDARD, thumbPath } from "@/lib/format";
+import { HEX } from "@/lib/colors";
 import { bySize, SIZES } from "@/lib/sizes";
 import { cutout } from "@/lib/cutout";
 import { shrink } from "@/lib/image";
@@ -13,8 +14,6 @@ import type { Category, Product, ProductStatus } from "@/lib/types";
 
 type Row = { id: string | null; size: string; stock: string; base: number; width: string; length: string };
 type Color = { key: string; name: string; hex: string; rows: Row[] };
-/** Tanınan rəng adı yazılanda çalar özü seçilir. */
-const HEX: Record<string, string> = { "qara": "#1d1d1d", "ağ": "#f4f4f0", "boz": "#8a8a8a", "göy": "#1f3a68", "mavi": "#4b6f9c", "bej": "#d9c7a5", "krem": "#e8dcc4", "qəhvəyi": "#6b4a33", "yaşıl": "#4c6b4f", "zeytun": "#7d8058", "bordo": "#6e1f2b", "qırmızı": "#c0272d", "sarı": "#e3b81c" };
 type Img = { path: string; color: string | null; orig?: string };
 const AUTO = "auto_cutout";
 const row = (size: string): Row => ({ id: null, size, stock: "1", base: 0, width: "", length: "" });

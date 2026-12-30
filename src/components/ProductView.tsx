@@ -1,11 +1,11 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-import { Check, ChevronRight, ShoppingCart, Undo2 } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, DoorOpen, Ruler, ShoppingCart } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { addToCart } from "@/lib/cart";
 import { storeHref } from "@/lib/links";
-import { imageUrl, money, thumbPath } from "@/lib/format";
+import { imageUrl, money, STANDARD, thumbPath } from "@/lib/format";
 import type { Product, StoreCard } from "@/lib/types";
 import { Avatar } from "./Avatar";
 import { chosenOf, Description, firstPick, Options, type Pick, sizesOf } from "./Options";
@@ -31,13 +31,16 @@ export function ProductView({ p, store }: { p: Product; store: StoreCard }) {
       <div className="pd">
         <h1>{p.name}</h1>
         <p className="price">{money(p.price)} {p.old_price && <s>{money(p.old_price)}</s>}</p>
-        <Options variants={p.product_variants} value={pick} onChange={(v) => { if (v.color !== color) go(0); setPick(v); setMsg(""); }} />
-        {p.description && <Description text={p.description} />}
-        {measured.length > 0 && <table><thead><tr><th>Ölçü</th><th className="n">En, sm</th><th className="n">Uzunluq, sm</th></tr></thead><tbody>{measured.map((v) => <tr key={v.id}><td>{v.size}</td><td className="n">{v.measurements.width ?? ""}</td><td className="n">{v.measurements.length ?? ""}</td></tr>)}</tbody></table>}
-        <p className="hintb"><Undo2 />Kuryer qapıda 10 dəqiqə gözləyir. Uyğun deyilsə qaytar, yalnız çatdırılma haqqını ödə.</p>
+        <Options variants={p.product_variants} value={pick} onChange={(v) => { if (v.color !== color) go(0); setPick(v); setMsg(""); }}>
+          {measured.length > 0 && <details className="sizet" open><summary><Ruler />Ölçü cədvəli<ChevronDown className="chev" /></summary>
+            <table><thead><tr><th>Ölçü</th><th className="n">En, sm</th><th className="n">Uzunluq, sm</th></tr></thead><tbody>{measured.map((v) => <tr key={v.id} className={v.size === pick.size ? "on" : undefined}><td>{v.size === STANDARD ? "Bir ölçü" : v.size}</td><td className="n">{v.measurements.width ?? ""}</td><td className="n">{v.measurements.length ?? ""}</td></tr>)}</tbody></table>
+            <p>Evdəki oxşar malını düz yerə qoy, enini və uzunluğunu ölç, cədvəllə tutuşdur.</p></details>}
+        </Options>
+        <div className="door"><DoorOpen /><div><b>Qapıda bax, bəyəndiyini ödə</b><p>Kuryer 10 dəqiqə gözləyir. Uyğun deyilsə qaytar, yalnız çatdırılma haqqını ödə.</p></div></div>
         <button className="btn yel" disabled={soldOut} onClick={() => { if (!chosen) return setMsg("size"); addToCart(chosen.id); setMsg("added"); }}><ShoppingCart />{soldOut ? "Stokda yoxdur" : "Səbətə at"}</button>
         {msg === "size" && <p className="err" role="alert">Əvvəlcə ölçü seç.</p>}
         {msg === "added" && <p className="okmsg" role="status"><Check />Səbətə əlavə olundu. <Link href="/cart">Səbətə keç</Link></p>}
+        {p.description && <Description text={p.description} />}
         <Link className="stbox" href={storeHref(store)}><Avatar name={store.name} path={store.logo_path} size={44} /><span><b>{store.name}</b><small className="mut">Mağazanın bütün malları</small></span><ChevronRight /></Link>
       </div>
     </div>

@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { saveProduct } from "@/app/(app)/shop/actions";
 import { imageUrl, PRODUCT_STATUS, STANDARD, thumbPath } from "@/lib/format";
+import { HEX } from "@/lib/colors";
+import { cleanFacts, factFields, type Facts } from "@/lib/facts";
 import { bySize, SIZES } from "@/lib/sizes";
 import { cutout } from "@/lib/cutout";
 import { shrink } from "@/lib/image";
@@ -13,8 +15,6 @@ import type { Category, Product, ProductStatus } from "@/lib/types";
 
 type Row = { id: string | null; size: string; stock: string; base: number; width: string; length: string };
 type Color = { key: string; name: string; hex: string; rows: Row[] };
-/** Tanınan rəng adı yazılanda çalar özü seçilir. */
-const HEX: Record<string, string> = { "qara": "#1d1d1d", "ağ": "#f4f4f0", "boz": "#8a8a8a", "göy": "#1f3a68", "mavi": "#4b6f9c", "bej": "#d9c7a5", "krem": "#e8dcc4", "qəhvəyi": "#6b4a33", "yaşıl": "#4c6b4f", "zeytun": "#7d8058", "bordo": "#6e1f2b", "qırmızı": "#c0272d", "sarı": "#e3b81c" };
 type Img = { path: string; color: string | null; orig?: string };
 const AUTO = "auto_cutout";
 const row = (size: string): Row => ({ id: null, size, stock: "1", base: 0, width: "", length: "" });
@@ -32,6 +32,7 @@ function group(p?: Product): Color[] {
 export function ProductEditor({ storeId, categories, product, fixedPrice }: { fixedPrice?: boolean; storeId: string; categories: Category[]; product?: Product }) {
   const router = useRouter();
   const [f, setF] = useState({ name: product?.name ?? "", description: product?.description ?? "", category: String(product?.category_id ?? ""), price: String(product?.price ?? ""), old: String(product?.old_price ?? ""), status: (product?.status ?? "active") as ProductStatus });
+  const [facts, setFacts] = useState<Facts>(() => cleanFacts(product?.facts));
   const [colors, setColors] = useState(() => group(product));
   const [images, setImages] = useState(() => [...(product?.product_images ?? [])].sort((a, b) => a.sort - b.sort).map((i): Img => ({ path: i.path, color: i.color })));
   const [fresh, setFresh] = useState<string[]>([]), [note, setNote] = useState(""), [auto, setAuto] = useState(true);
@@ -104,6 +105,7 @@ export function ProductEditor({ storeId, categories, product, fixedPrice }: { fi
     try {
       const res = await saveProduct({
         id: product?.id ?? null, name: f.name, description: f.description, category_id: Number(f.category), price: num(f.price) ?? 0, old_price: num(f.old), status: f.status,
+        facts: Object.fromEntries(factFields(type).map(({ key }) => [key, facts[key] ?? ""])),
         images: images.map((i) => ({ path: i.path, color: colors.some((c) => c.name.trim() === i.color) ? i.color : null })),
         variants: colors.flatMap((c) => c.rows.map((r) => ({ id: r.id, color: c.name, color_hex: c.hex, size: r.size, stock: r.stock.trim() ? Number(r.stock) : NaN, base_stock: r.base, width: num(r.width), length: num(r.length) }))),
       });
@@ -154,6 +156,9 @@ export function ProductEditor({ storeId, categories, product, fixedPrice }: { fi
       </fieldset>
       <div className="two"><label>Qiymət, ₼<input value={f.price} onChange={set("price")} inputMode="decimal" required disabled={fixedPrice} /></label><label>Köhnə qiymət (istəyə görə)<input value={f.old} onChange={set("old")} inputMode="decimal" disabled={fixedPrice} /></label></div>
       {fixedPrice && <p className="mut">Qiyməti yalnız mağaza sahibi dəyişə bilər.</p>}
+      <fieldset><legend>Qısa məlumat (istəyə görə)</legend>
+        <div className="two">{factFields(type).map(({ key, label, example }) => <label key={key}>{label}<input value={facts[key] ?? ""} onChange={(e) => setFacts({ ...facts, [key]: e.target.value })} maxLength={40} placeholder={`Məs. ${example}`} /></label>)}</div>
+        <small className="mut">Bildiyini yaz, qalanını boş saxla. Boş qalan müştəriyə görünmür.</small></fieldset>
       <label>Təsvir (istəyə görə)<textarea value={f.description} onChange={set("description")} rows={3} maxLength={2000} placeholder="Material, ölçü, istehsalçı ölkə, qulluq" /></label>
       <label>Vəziyyət<select value={f.status} onChange={set("status")}>{Object.entries(PRODUCT_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
       {error && <p className="err" role="alert">{error}</p>}

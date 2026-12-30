@@ -14,14 +14,15 @@ export function firstPick(vs: Variant[]): Pick {
 export const chosenOf = (vs: Variant[], p: Pick) => vs.find((v) => v.color === p.color && v.size === p.size);
 
 /** Rəng və ölçü seçimi: məhsul və dəst səhifələrində eynidir. */
-export function Options({ variants, value, onChange }: { variants: Variant[]; value: Pick; onChange: (p: Pick) => void }) {
+export function Options({ variants, value, onChange, children }: { variants: Variant[]; value: Pick; onChange: (p: Pick) => void; children?: React.ReactNode }) {
   const colors = [...new Map(variants.map((v) => [v.color, v.color_hex]))], sizes = sizesOf(variants, value.color), chosen = chosenOf(variants, value);
   return (
     <>
       {!(colors.length === 1 && value.color === STANDARD) && <div><span className="lb">Rəng: {value.color}</span><div className="opts">{colors.map(([name, hex]) =>
         <button type="button" key={name} className="sw" style={{ background: hex }} aria-label={name} aria-pressed={name === value.color} onClick={() => onChange({ color: name, size: only(variants, name) })} />)}</div></div>}
-      {!(sizes.length === 1 && sizes[0].size === STANDARD) && <div><span className="lb">Ölçü</span><div className="opts">{sizes.map((v) =>
+      {!(sizes.length === 1 && sizes[0].size === STANDARD) && <div><span className="lb">Ölçü{value.size && `: ${value.size}`}</span><div className="opts">{sizes.map((v) =>
         <button type="button" key={v.id} className="opt" disabled={v.stock < 1} aria-pressed={v.size === value.size} onClick={() => onChange({ ...value, size: v.size })}>{v.size}</button>)}</div></div>}
+      {children}
       {chosen && chosen.stock > 0 && chosen.stock <= 3 && <p className="low">Son {chosen.stock} ədəd</p>}
     </>
   );

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { JsonLd, type Crumb } from "@/components/JsonLd";
-import { Crumbs, Sets } from "@/components/Listing";
+import { Crumbs, Grid, Sets } from "@/components/Listing";
 import { ProductView } from "@/components/ProductView";
 import { bundlesWith } from "@/lib/bundles";
-import { findProduct } from "@/lib/catalog";
+import { findProduct, similarProducts } from "@/lib/catalog";
 import { getCategories } from "@/lib/categories";
 import { imageUrl, money, STANDARD } from "@/lib/format";
 import { categoryHref, productHref } from "@/lib/links";
@@ -39,6 +40,7 @@ export default async function Page({ params }: Props) {
   const [cards, cats, sets] = await Promise.all([storeCards([p.store_id]), getCategories(), bundlesWith(p.id)]);
   const store = cards.get(p.store_id), cat = cats.find((c) => c.id === p.category_id), top = cats.find((c) => c.id === cat?.parent_id);
   if (!store) notFound();
+  const similar = await similarProducts(p, cats);
   const colors = [...new Set(p.product_variants.map((v) => v.color))].filter((c) => c !== STANDARD);
   const crumbs: Crumb[] = [...[top, cat].flatMap((c) => (c ? [[c.name, categoryHref(c, cats)] as Crumb] : [])), [p.name, url]];
   return (
@@ -48,6 +50,7 @@ export default async function Page({ params }: Props) {
       <Crumbs list={crumbs} />
       <ProductView p={p} store={store} />
       {sets.length > 0 && <><div className="sech"><h2>Dəstdə daha ucuz</h2></div><Sets list={sets} /></>}
+      {similar.products.length > 0 && <section className="alike"><div className="sech"><h2>Oxşar mallar</h2>{cat && <Link href={categoryHref(cat, cats)}>Hamısı</Link>}</div><Grid products={similar.products} stores={similar.stores} eager={0} /></section>}
     </div>
   );
 }

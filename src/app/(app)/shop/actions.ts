@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { getMyStore, requireSeller } from "@/lib/auth";
+import { cleanFacts, type Facts } from "@/lib/facts";
 import { errorText, STANDARD, thumbPath } from "@/lib/format";
 import { readReason, SOLD_OUT } from "@/lib/reason";
 import { refreshCatalog } from "@/lib/refresh";
@@ -22,7 +23,7 @@ export async function openStore(_: State, f: FormData): Promise<State> {
 }
 
 export type ProductInput = {
-  id: string | null; name: string; description: string; category_id: number; price: number; old_price: number | null; status: ProductStatus;
+  id: string | null; name: string; description: string; category_id: number; price: number; old_price: number | null; status: ProductStatus; facts: Facts;
   variants: { id: string | null; color: string; color_hex: string; size: string; stock: number; base_stock: number; width: number | null; length: number | null }[];
   images: { path: string; color: string | null }[];
 };
@@ -43,7 +44,7 @@ export async function saveProduct(input: ProductInput): Promise<{ error: string 
   if (input.images.length > 10 || input.images.some((i) => !i.path.startsWith(`${store.id}/`))) return { error: "Şəkillər düzgün deyil (ən çoxu 10)." };
 
   const supabase = await db();
-  const info = { name, description: input.description.trim().slice(0, 2000), category_id: input.category_id };
+  const info = { name, description: input.description.trim().slice(0, 2000), category_id: input.category_id, facts: cleanFacts(input.facts) };
   // Satıcı mövcud malın qiymətini dəyişə bilməz (bazada da yoxlanır)
   const fields = { ...info, price: input.price, old_price: input.old_price };
   let id = input.id;
